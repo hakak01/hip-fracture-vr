@@ -8,6 +8,7 @@
 - Dec 2026: starting deformity retuned (~10° varus, 14 mm short, 11° ER, 9 mm sag); gluteus maximus added.
 - Dec 2026: "Modified lateral" (AO axial) preset: beam ⟂ neck in neck-shaft plane; buttons in browser bar + VR C-arm panel.
 - Dec 2026: C-arm now rolls under the table for lateral views (as AO): source lateral at hip, intensifier distal between legs. Orbit sign flipped: LAT 90°, MOD LAT ~73°, OBL 30° = 120° (same image as before). Lateral images flipped so they look as before.
+- Dec 2026: orbit limited to 90° (as a real C-arm); 30° oblique view and buttons removed. Monitor strip now has MOD LAT.
 
 ## Current task
 Mixed reality version (Quest 3 passthrough). Not started.

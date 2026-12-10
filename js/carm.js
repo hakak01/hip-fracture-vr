@@ -7,9 +7,7 @@
 //   tilt    rotation of the C about the horizontal arm ("angular" / cranio-caudal tilt)
 //   wig     wig-wag: swing of the C about the vertical
 //   up / head / med   moving the whole C-arm (mm): up-down, towards the head-foot, towards the midline
-// The 30° anteromedial oblique is the true lateral rotated 30° back towards AP
-// (Chen SY, Chang SM et al. BMC Musculoskelet Disord 2020;21:719). With the C rolled under the
-// table the same beam line is reached by rolling 30° past the lateral (orbit 120°).
+// Orbit stops at 90°, as on a real mobile C-arm.
 import * as THREE from 'three';
 
 export const SID = 1.0;    // source-to-image distance (m)
@@ -21,12 +19,11 @@ const D2R = Math.PI / 180;
 const smooth = t => t * t * (3 - 2 * t);
 
 export const LIMITS = {
-  orbit: [-15, 125], tilt: [-35, 35], wig: [-35, 35],
+  orbit: [-15, 90], tilt: [-35, 35], wig: [-35, 35],
   up: [-120, 120], head: [-150, 150], med: [-120, 120],
 };
 export const PRESETS = {
   AP: { orbit: 0, tilt: 0, wig: 0 },
-  OBL: { orbit: 120, tilt: 0, wig: 0 },
   LAT: { orbit: 90, tilt: 0, wig: 0 },
   MLAT: { orbit: 90, tilt: 0, wig: 0 }, // set in configure(): true lateral of the neck
 };
@@ -219,7 +216,6 @@ export class CArm {
     const straight = near(s.tilt, 0) && near(s.wig, 0);
     if (straight && near(s.orbit, 0)) return 'AP';
     if (straight && near(s.orbit, 90)) return 'LAT';
-    if (straight && near(s.orbit, PRESETS.OBL.orbit)) return 'OBL 30°';
     const m = PRESETS.MLAT;
     if (near(s.orbit, m.orbit) && near(s.tilt, 0) && near(s.wig, m.wig)) return 'MOD LAT';
     return this.screen() === 'AP' ? 'AP*' : 'LAT*';

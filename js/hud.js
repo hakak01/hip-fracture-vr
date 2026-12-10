@@ -23,7 +23,6 @@ export class HUD {
     this.app = app;
     $('btn-ap').onclick = () => app.shoot('AP');
     $('btn-lat').onclick = () => app.shoot('LAT');
-    $('btn-obl').onclick = () => app.shoot('OBL');
     $('btn-mlat').onclick = () => app.shoot('MLAT');
     $('btn-xray').onclick = () => app.shoot();
     $('btn-laser').onclick = () => app.toggleLaser();
@@ -212,7 +211,7 @@ export class HUD {
     $('btn-right').classList.toggle('on', s.side === 'right');
     $('btn-left').classList.toggle('on', s.side === 'left');
     $('btn-invert').classList.toggle('on', s.invert);
-    for (const v of ['ap', 'lat', 'obl']) $('btn-' + v).classList.toggle('on', s.busy === v.toUpperCase());
+    for (const v of ['ap', 'lat']) $('btn-' + v).classList.toggle('on', s.busy === v.toUpperCase());
     $('btn-xray').classList.toggle('on', s.busy === 'HERE');
     $('btn-laser').classList.toggle('on', s.laser);
     $('side-label').textContent = s.side === 'right' ? 'Right hip' : 'Left hip';

@@ -77,7 +77,7 @@ const sideSign = () => (app.state.side === 'right' ? 1 : -1);
 
 // ---------- app actions (shared by the HTML bar and the VR panels) ----------
 const queue = [];
-/** X-ray. With a preset ('AP', 'LAT', 'OBL') the C-arm first swings there; without, it shoots where it is. */
+/** X-ray. With a preset ('AP', 'LAT', 'MLAT') the C-arm first swings there; without, it shoots where it is. */
 app.shoot = view => {
   if (!drr) return;
   const key = view || 'HERE';
@@ -298,10 +298,9 @@ function makeControlPanel() {
   return new Panel({
     width: 0.56, height: 0.47, title: 'C-arm & view',
     items: [
-      { type: 'button', x: 20, y: 56, w: 80, h: 62, label: 'AP', onPress: () => app.shoot('AP'), active: () => app.state.busy === 'AP' },
-      { type: 'button', x: 106, y: 56, w: 86, h: 62, label: 'LAT', onPress: () => app.shoot('LAT'), active: () => app.state.busy === 'LAT' },
-      { type: 'button', x: 198, y: 56, w: 100, h: 62, label: 'OBL 30°', size: 22, onPress: () => app.shoot('OBL'), active: () => app.state.busy === 'OBL' },
-      { type: 'button', x: 304, y: 56, w: 108, h: 62, label: 'MOD LAT', size: 22, onPress: () => app.shoot('MLAT'), active: () => app.state.busy === 'MLAT' },
+      { type: 'button', x: 20, y: 56, w: 110, h: 62, label: 'AP', onPress: () => app.shoot('AP'), active: () => app.state.busy === 'AP' },
+      { type: 'button', x: 136, y: 56, w: 120, h: 62, label: 'LAT', onPress: () => app.shoot('LAT'), active: () => app.state.busy === 'LAT' },
+      { type: 'button', x: 262, y: 56, w: 150, h: 62, label: 'MOD LAT', size: 22, onPress: () => app.shoot('MLAT'), active: () => app.state.busy === 'MLAT' },
       { type: 'button', x: 418, y: 56, w: 122, h: 62, label: '☢ X-RAY', size: 26, color: '#6b4d10', activeColor: '#c98a10', onPress: () => app.shoot(), active: () => app.state.busy === 'HERE' },
       { type: 'label', x: 22, y: 124, w: 520, h: 26, size: 19, color: '#9fb3ba', label: 'Grip blue ring = rotate C-arm · blue bar = move it · A/X = pedal' },
       { type: 'button', x: 20, y: 156, w: 120, h: 54, label: 'Invert', size: 26, onPress: () => app.toggleInvert(), active: () => app.state.invert },

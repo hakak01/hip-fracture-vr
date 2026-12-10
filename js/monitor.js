@@ -1,4 +1,4 @@
-// C-arm monitor cart: two screens (left: AP images, right: lateral and oblique images) and a button strip.
+// C-arm monitor cart: two screens (left: AP images, right: lateral images) and a button strip.
 import * as THREE from 'three';
 import { Panel } from './panel.js';
 
@@ -18,7 +18,7 @@ export class Monitor {
 
     const S = 0.44; // screen size (m)
     const Y0 = 1.82; // screen centre height (m), above the image intensifier
-    const VIEWS = [['AP', 'AP'], ['LAT', 'LATERAL / OBLIQUE']];
+    const VIEWS = [['AP', 'AP'], ['LAT', 'LATERAL']];
     const W = 2 * S + 0.12;
     const housing = new THREE.Mesh(new THREE.BoxGeometry(W, S + 0.1, 0.07), dark);
     housing.position.set(0, Y0, 0);
@@ -51,7 +51,7 @@ export class Monitor {
       items: [
         { id: 'ap', type: 'button', x: 14, y: 16, w: 110, h: 98, label: 'AP', size: 36, onPress: () => app.shoot('AP'), active: () => app.state.busy === 'AP' },
         { id: 'lat', type: 'button', x: 132, y: 16, w: 120, h: 98, label: 'LAT', size: 36, onPress: () => app.shoot('LAT'), active: () => app.state.busy === 'LAT' },
-        { id: 'obl', type: 'button', x: 260, y: 16, w: 170, h: 98, label: 'OBL 30°', size: 34, onPress: () => app.shoot('OBL'), active: () => app.state.busy === 'OBL' },
+        { id: 'mlat', type: 'button', x: 260, y: 16, w: 170, h: 98, label: 'MOD LAT', size: 30, onPress: () => app.shoot('MLAT'), active: () => app.state.busy === 'MLAT' },
         { id: 'xray', type: 'button', x: 438, y: 16, w: 200, h: 98, label: '☢ X-RAY', size: 36, color: '#6b4d10', activeColor: '#c98a10', onPress: () => app.shoot(), active: () => app.state.busy === 'HERE' },
         { id: 'inv', type: 'button', x: 646, y: 16, w: 130, h: 98, label: 'Invert', size: 30, onPress: () => app.toggleInvert(), active: () => app.state.invert },
         { id: 'laser', type: 'button', x: 784, y: 16, w: 120, h: 98, label: 'Laser', size: 30, onPress: () => app.toggleLaser(), active: () => app.state.laser },
