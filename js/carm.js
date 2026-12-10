@@ -1,12 +1,15 @@
 // Mobile C-arm with real movements. The X-ray image is always computed from where the C-arm is.
 //
 // Movements (all about the isocentre, which starts in the middle of the femoral neck):
-//   orbit   AP (0°) <-> true lateral of the neck (90°); the C slides in its sleeve
+//   orbit   AP (0°) <-> true lateral of the neck (90°); the C slides in its sleeve and rolls
+//           so its back goes under the table: source lateral, intensifier distal between the
+//           legs (AO Surgery Reference, axial view)
 //   tilt    rotation of the C about the horizontal arm ("angular" / cranio-caudal tilt)
 //   wig     wig-wag: swing of the C about the vertical
 //   up / head / med   moving the whole C-arm (mm): up-down, towards the head-foot, towards the midline
 // The 30° anteromedial oblique is the true lateral rotated 30° back towards AP
-// (Chen SY, Chang SM et al. BMC Musculoskelet Disord 2020;21:719).
+// (Chen SY, Chang SM et al. BMC Musculoskelet Disord 2020;21:719). With the C rolled under the
+// table the same beam line is reached by rolling 30° past the lateral (orbit 120°).
 import * as THREE from 'three';
 
 export const SID = 1.0;    // source-to-image distance (m)
@@ -23,7 +26,7 @@ export const LIMITS = {
 };
 export const PRESETS = {
   AP: { orbit: 0, tilt: 0, wig: 0 },
-  OBL: { orbit: 60, tilt: 0, wig: 0 },
+  OBL: { orbit: 120, tilt: 0, wig: 0 },
   LAT: { orbit: 90, tilt: 0, wig: 0 },
   MLAT: { orbit: 90, tilt: 0, wig: 0 }, // set in configure(): true lateral of the neck
 };
@@ -132,8 +135,8 @@ export class CArm {
     const nP = neckLat.clone().normalize();
     const dT = patient.dirToWorld(shaft.addScaledVector(nP, -shaft.dot(nP)).normalize());
     if (dT.dot(dLat) < 0) dT.negate();
-    const dl = dT.applyMatrix4(this.E.clone().transpose()); // local: (-sin o cos w, cos o, sin o sin w)
-    PRESETS.MLAT = { orbit: Math.round(Math.acos(dl.y) / D2R), tilt: 0, wig: Math.round(Math.atan2(dl.z, -dl.x) / D2R) };
+    const dl = dT.applyMatrix4(this.E.clone().transpose()); // beam is -dl; local beam: (sin o cos w, cos o, -sin o sin w)
+    PRESETS.MLAT = { orbit: Math.round(Math.acos(-dl.y) / D2R), tilt: 0, wig: Math.round(Math.atan2(dl.z, -dl.x) / D2R) };
     this.apply();
   }
 
@@ -146,7 +149,7 @@ export class CArm {
   /** rotation of the C (world) from the three angles */
   rotation(out = new THREE.Matrix4()) {
     const s = this.state;
-    const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(s.tilt * D2R, s.wig * D2R, s.orbit * D2R, 'YXZ'));
+    const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(s.tilt * D2R, s.wig * D2R, -s.orbit * D2R, 'YXZ'));
     return out.copy(this.E).multiply(m).multiply(this.E.clone().transpose());
   }
 
@@ -216,7 +219,7 @@ export class CArm {
     const straight = near(s.tilt, 0) && near(s.wig, 0);
     if (straight && near(s.orbit, 0)) return 'AP';
     if (straight && near(s.orbit, 90)) return 'LAT';
-    if (straight && near(s.orbit, 60)) return 'OBL 30°';
+    if (straight && near(s.orbit, PRESETS.OBL.orbit)) return 'OBL 30°';
     const m = PRESETS.MLAT;
     if (near(s.orbit, m.orbit) && near(s.tilt, 0) && near(s.wig, m.wig)) return 'MOD LAT';
     return this.screen() === 'AP' ? 'AP*' : 'LAT*';
@@ -231,6 +234,8 @@ export class CArm {
   projection() {
     const { d } = this.axes();
     const iso = this.iso();
+    // image is flipped as on a real C-arm, so it looks the same whichever side the tube is on
+    const dd = this.screen() === 'LAT' && d.dot(this.dLat) < 0 ? d.clone().negate() : d;
     const src = iso.clone().addScaledVector(d, -SOD);
     const det = iso.clone().addScaledVector(d, SID - SOD);
     // display orientation: AP screen = head up, patient's left on the right;
@@ -238,7 +243,7 @@ export class CArm {
     const screen = this.screen();
     const hint = screen === 'AP' ? new THREE.Vector3(0, 0, -1) : UP.clone();
     const v = hint.addScaledVector(d, -hint.dot(d)).normalize();
-    const u = screen === 'AP' ? new THREE.Vector3().crossVectors(v, d) : new THREE.Vector3().crossVectors(d, v);
+    const u = screen === 'AP' ? new THREE.Vector3().crossVectors(v, dd) : new THREE.Vector3().crossVectors(dd, v);
     return { src, det, u: u.normalize(), v, radius: DET_R, screen };
   }
 
@@ -269,10 +274,10 @@ export class CArm {
     if (v1.lengthSq() < 1e-6) return;
     const q = new THREE.Quaternion().setFromUnitVectors(g.v0, v1.normalize());
     const R = new THREE.Matrix4().makeRotationFromQuaternion(q).multiply(g.R0);
-    // back to the three angles: R = E * Ry(wig) Rx(tilt) Rz(orbit) * E^T
+    // back to the three angles: R = E * Ry(wig) Rx(tilt) Rz(-orbit) * E^T
     const local = this.E.clone().transpose().multiply(R).multiply(this.E);
     const e = new THREE.Euler().setFromRotationMatrix(local, 'YXZ');
-    this.set({ orbit: e.z / D2R, tilt: e.x / D2R, wig: e.y / D2R });
+    this.set({ orbit: -e.z / D2R, tilt: e.x / D2R, wig: e.y / D2R });
   }
 
   release() { this.grab = null; }

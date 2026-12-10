@@ -3,7 +3,7 @@ import { SLIDERS, AUTO_CHOICES } from './reduce.js';
 import { LIMITS } from './carm.js';
 
 const CARM_SLIDERS = [
-  { id: 'orbit', label: 'Orbit (AP → lateral; past 90° = beam up)', unit: '°' },
+  { id: 'orbit', label: 'Orbit (AP → lateral; C rolls under the table)', unit: '°' },
   { id: 'tilt', label: 'Tilt', unit: '°' },
   { id: 'wig', label: 'Wig-wag (beam to head / foot)', unit: '°' },
   { id: 'up', label: 'Down / up', unit: 'mm' },
