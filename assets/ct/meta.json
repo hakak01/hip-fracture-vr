@@ -1,84 +1,85 @@
 {
- "case": "s0774",
- "dataset": "TotalSegmentator dataset v2.0.1 (doi:10.5281/zenodo.10047292)",
+ "case": "PETCT_d3dac0d1cd",
+ "dataset": "autoPET / FDG-PET-CT-Lesions (TCIA), via NCI Imaging Data Commons (same CT as the lateral viewer)",
+ "citation": "Gatidis S et al. A whole-body FDG-PET/CT dataset with manually annotated tumor lesions. Sci Data 2022;9:601. doi:10.1038/s41597-022-01718-3",
  "licence": "CC BY 4.0",
- "patient": "female, 75 years, CT angiography pelvis-leg (contrast removed for DRR)",
+ "patient": "female, 75 years, whole-body CT (contrast removed for DRR); legs straightened, lower leg and foot below mid-shin added as a simple shape",
  "frame": "mm; +x patient left, +y anterior, +z inferior; origin midway between femoral head centres",
  "operatedSide": "right",
  "landmarks": {
   "headCenter": [
-   -78.31,
-   1.95,
-   3.09
+   -85.6,
+   -1.84,
+   18.2
   ],
-  "headRadius": 19.86,
+  "headRadius": 21.02,
   "headCenterContra": [
-   78.31,
-   -1.95,
-   -3.09
+   85.6,
+   1.84,
+   -18.2
   ],
-  "headRadiusContra": 20.33,
+  "headRadiusContra": 17.98,
   "neckAxisLateral": [
-   -0.73,
-   -0.44,
-   0.53
+   -0.67,
+   -0.15,
+   0.73
   ],
   "shaftAxis": [
-   -0.02,
-   0.16,
+   0.08,
+   0.13,
    0.99
   ],
   "shaftAxisContra": [
-   -0.11,
-   0.07,
-   0.99
+   -0.14,
+   0.13,
+   0.98
   ],
-  "neckShaftAngle": 118.0,
+  "neckShaftAngle": 130.4,
   "gtTip": [
-   -120.59,
-   -27.94,
-   -5.76
+   -131.54,
+   -18.95,
+   22.27
   ],
   "kneeCenter": [
-   -105.67,
-   22.16,
-   374.66
+   -90.45,
+   11.25,
+   425.24
   ],
   "kneeCenterContra": [
-   70.65,
-   -8.11,
-   377.09
+   66.75,
+   15.36,
+   392.81
   ],
   "wellLegCutPoint": [
-   69.75,
-   3.34,
-   71.24
+   75.07,
+   11.46,
+   55.43
   ]
  },
  "body": {
-  "tableY": -108.9,
-  "crotchZ": 82.2,
-  "zTop": -146.8,
-  "zBottom": 787.7,
+  "tableY": -125.5,
+  "crotchZ": 92.3,
+  "zTop": -259.7,
+  "zBottom": 860.8,
   "topSection": {
-   "xMin": -209.1,
-   "xMax": 168.9,
-   "yMin": -98.4,
-   "yMax": 192.6
+   "xMin": -166.0,
+   "xMax": 125.0,
+   "yMin": -74.5,
+   "yMax": 104.0
   }
  },
  "volume": {
   "file": "volume.bin.gz",
   "dims": [
-   205,
-   206,
-   265
+   199,
+   171,
+   281
   ],
   "spacing": 1.5,
   "corner": [
-   -245.84,
-   -114.19,
-   -149.01
+   -244.79,
+   -141.2,
+   -158.48
   ],
   "layout": "planar uint8 x-fastest: base(delta), excess(delta), label",
   "huScale": 12,
@@ -108,49 +109,49 @@
   "type": "AO/OTA 31A1 two-part pertrochanteric (lateral wall intact, lesser trochanter on distal fragment)",
   "file": "fracture.bin.gz",
   "normal": [
-   0.65,
+   0.63,
    -0.0,
-   -0.76
+   -0.78
   ],
   "point": [
-   -107.09,
-   -21.19,
-   21.24
+   -118.04,
+   -16.7,
+   52.27
   ],
   "fxLat": [
-   -128.09,
-   -27.94,
-   3.24
+   -142.04,
+   -20.45,
+   32.77
   ],
   "fxMed": [
-   -86.09,
-   -14.44,
-   39.24
+   -94.04,
+   -12.95,
+   71.77
   ],
   "sdfStep": 2.0,
   "sdfUnit": 0.5,
   "sdfProx": {
    "origin": [
-    -144.09,
-    -61.94,
-    -32.26
+    -158.04,
+    -54.45,
+    -19.23
    ],
    "dims": [
-    52,
-    51,
-    45
+    56,
+    47,
+    54
    ]
   },
   "sdfDist": {
    "origin": [
-    -150.09,
-    -58.94,
-    -11.26
+    -162.54,
+    -51.45,
+    18.27
    ],
    "dims": [
-    44,
-    54,
-    116
+    47,
+    53,
+    118
    ]
   },
   "contactsProx": 700,
@@ -159,159 +160,159 @@
  },
  "bodies": {
   "proximal": {
-   "mass": 0.091,
+   "mass": 0.107,
    "com": [
-    -89.87,
-    -7.78,
-    7.15
+    -97.81,
+    -6.27,
+    28.33
    ],
    "pivot": [
-    -78.31,
-    1.95,
-    3.09
+    -85.6,
+    -1.84,
+    18.2
    ]
   },
   "distal": {
-   "mass": 13.0,
+   "mass": 7.81,
    "com": [
-    -100.17,
-    2.07,
-    276.59
+    -99.72,
+    -5.95,
+    375.59
    ],
    "inertia": [
     [
-     447253.18,
-     1341.35,
-     -10549.64
+     467236.17,
+     4345.66,
+     12543.05
     ],
     [
-     1341.35,
-     444347.12,
-     30293.49
+     4345.66,
+     462953.08,
+     -41092.21
     ],
     [
-     -10549.64,
-     30293.49,
-     58648.36
+     12543.05,
+     -41092.21,
+     26371.08
     ]
    ]
   }
  },
  "attach": {
   "asis": [
-   -114.59,
-   54.56,
-   -59.76
+   -128.54,
+   44.05,
+   -52.73
   ],
   "aiis": [
-   -111.59,
-   51.56,
-   -41.76
+   -106.04,
+   32.05,
+   -22.73
   ],
   "iliumOuter": [
-   -113.09,
-   6.56,
-   -95.76
+   -131.54,
+   2.05,
+   -81.23
   ],
   "iliumLower": [
-   -125.09,
-   47.06,
-   -56.76
+   -121.04,
+   35.05,
+   -40.73
   ],
   "ischialTub": [
-   -48.59,
-   -27.94,
-   63.24
+   -53.54,
+   -27.95,
+   82.27
   ],
   "ischialSpine": [
-   -47.09,
-   -47.44,
-   7.74
+   -50.54,
+   -48.95,
+   19.27
   ],
   "pubicBody": [
-   -23.09,
-   50.06,
-   33.24
+   -10.04,
+   39.55,
+   49.27
   ],
   "ischiopubic": [
-   -38.09,
-   -18.94,
-   61.74
+   -44.54,
+   -21.95,
+   82.27
   ],
   "iliopectineal": [
-   -53.09,
-   21.56,
-   -4.26
+   -61.04,
+   18.55,
+   10.27
   ],
   "sacrumAnt": [
-   -51.59,
-   -17.44,
-   -71.76
+   -52.04,
+   -24.95,
+   -55.73
   ],
   "lt": [
-   -84.59,
-   -18.94,
-   54.24
+   -89.54,
+   -17.45,
+   86.77
   ],
   "gtTip": [
-   -120.59,
-   -27.94,
-   -5.76
+   -131.54,
+   -18.95,
+   22.27
   ],
   "fxLat": [
-   -128.09,
-   -27.94,
-   3.24
+   -142.04,
+   -20.45,
+   32.77
   ],
   "fxMed": [
-   -86.09,
-   -14.44,
-   39.24
+   -94.04,
+   -12.95,
+   71.77
   ],
   "gtLatFacet": [
-   -123.59,
-   -32.44,
-   -1.26
+   -139.04,
+   -20.45,
+   26.77
   ],
   "gtAntFacet": [
-   -117.59,
-   -9.94,
-   0.24
+   -124.04,
+   -5.45,
+   29.77
   ],
   "trochFossa": [
-   -108.59,
-   -38.44,
-   1.74
+   -119.54,
+   -29.45,
+   29.77
   ],
   "lineaAspera": [
-   -111.59,
-   -0.94,
-   163.74
+   -113.54,
+   3.55,
+   197.77
   ],
   "adductorTubercle": [
-   -78.59,
-   29.06,
-   345.24
+   -62.54,
+   14.05,
+   392.77
   ],
   "tibialTub": [
-   -105.59,
-   35.06,
-   408.24
+   -98.54,
+   38.05,
+   476.77
   ],
   "tibiaPost": [
-   -126.59,
-   -14.44,
-   400.74
+   -71.54,
+   -2.45,
+   466.27
   ],
   "heel": [
-   -60.59,
-   -86.44,
-   717.24
+   -116.54,
+   -47.45,
+   823.27
   ],
   "foot": [
-   -78.17,
-   -36.61,
-   750.04
+   -132.32,
+   53.18,
+   831.87
   ]
  }
 }

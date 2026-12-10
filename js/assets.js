@@ -44,14 +44,16 @@ function undelta(a, nx) {
   }
 }
 
+const V = '?v=petct1'; // change when assets/ct changes, so browsers drop cached copies
+
 export async function loadAssets(base, onProgress = () => {}) {
-  const meta = await (await fetch(base + 'meta.json')).json();
+  const meta = await (await fetch(base + 'meta.json' + V)).json();
   const parts = { glb: 0, vol: 0, frac: 0 };
   const report = () => onProgress(0.25 * parts.glb + 0.7 * parts.vol + 0.05 * parts.frac);
   const [glbBuf, volGz, fracGz] = await Promise.all([
-    fetchBuffer(base + meta.meshes.file, p => { parts.glb = p; report(); }),
-    fetchBuffer(base + meta.volume.file, p => { parts.vol = p; report(); }),
-    fetchBuffer(base + meta.fracture.file, p => { parts.frac = p; report(); }),
+    fetchBuffer(base + meta.meshes.file + V, p => { parts.glb = p; report(); }),
+    fetchBuffer(base + meta.volume.file + V, p => { parts.vol = p; report(); }),
+    fetchBuffer(base + meta.fracture.file + V, p => { parts.frac = p; report(); }),
   ]);
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);

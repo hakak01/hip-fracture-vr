@@ -1,11 +1,11 @@
 """Build the web assets (bone/skin meshes, DRR volume, landmarks) from one CT.
 
-Source: TotalSegmentator dataset v2.0.1, case s0774 (CC BY 4.0),
-Wasserthal J. et al., Radiology: Artificial Intelligence 2023;5(5):e230024,
-doi:10.5281/zenodo.10047292.
+Source: autoPET / FDG-PET-CT-Lesions, patient PETCT_d3dac0d1cd (CC BY 4.0), the same CT as the lateral viewer.
+Gatidis S et al. Sci Data 2022;9:601, doi:10.1038/s41597-022-01718-3.
+(Until Dec 2026: TotalSegmentator dataset v2.0.1, case s0774.)
 
 Usage:  python build_assets.py <case_dir> <out_dir> <tmp_dir>
-  case_dir contains ct.nii.gz and segmentations/*.nii.gz
+  case_dir contains ct.nii.gz and segmentations/*.nii.gz at 1.5 mm, made by prep_crop.py, prep_straighten.py, prep_extend.py
 Outputs (out_dir): anatomy_raw.glb (compress later with gltfpack), volume.bin.gz, meta.json
 
 Patient frame used everywhere (millimetres):
@@ -113,6 +113,12 @@ def main(case, out, tmp):
         top = ks.min()
         sub = fem.copy()
         sub[:, :, top + int(90 / SP):] = False
+        # search only medial to the middle of the proximal femur (else the trochanter can win)
+        xm = int(np.median(np.argwhere(sub)[:, 0]))
+        if np.argwhere(fem)[:, 0].mean() > shape[0] / 2:
+            sub[xm:] = False  # left femur: medial is -x
+        else:
+            sub[:xm] = False
         dt = ndi.distance_transform_edt(sub)
         c0 = np.array(np.unravel_index(np.argmax(dt), dt.shape), float)
         r0 = dt.max()
@@ -362,10 +368,11 @@ def main(case, out, tmp):
     tx = np.where(top_sl.any(1))[0]; ty = np.where(top_sl.any(0))[0]
     r3 = lambda v: [round(float(x), 2) for x in v]
     meta = {
-        "case": "s0774",
-        "dataset": "TotalSegmentator dataset v2.0.1 (doi:10.5281/zenodo.10047292)",
+        "case": "PETCT_d3dac0d1cd",
+        "dataset": "autoPET / FDG-PET-CT-Lesions (TCIA), via NCI Imaging Data Commons (same CT as the lateral viewer)",
+        "citation": "Gatidis S et al. A whole-body FDG-PET/CT dataset with manually annotated tumor lesions. Sci Data 2022;9:601. doi:10.1038/s41597-022-01718-3",
         "licence": "CC BY 4.0",
-        "patient": "female, 75 years, CT angiography pelvis-leg (contrast removed for DRR)",
+        "patient": "female, 75 years, whole-body CT (contrast removed for DRR); legs straightened, lower leg and foot below mid-shin added as a simple shape",
         "frame": "mm; +x patient left, +y anterior, +z inferior; origin midway between femoral head centres",
         "operatedSide": "right",
         "landmarks": {

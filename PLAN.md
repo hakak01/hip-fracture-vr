@@ -48,3 +48,4 @@ Later, not now: PFN entry point, AO 31A2 and 31A3, then a separate lumbar spine 
 - Milestone 1: done (Nov 2026). CT: TotalSegmentator s0774 (CC BY 4.0), approved by me.
 - Milestone 2: done (Nov 2026). Added on request: 30° anteromedial oblique C-arm view to check anteromedial cortical support.
 - Milestone 3: done (Nov 2026). Added on request: oblique images on the lateral screen (two screens only); movable C-arm with images from its real position; extra realism (laser, pedal, sounds, vibration, drilling resistance, perforation warning, metal on fluoroscopy).
+- Dec 2026: trainer bones swapped to the lateral viewer's CT (autoPET PETCT_d3dac0d1cd, CC BY 4.0; neck-shaft angle 130° instead of 118°). Legs straightened, lower leg and foot added as a simple shape. Muscle settings not yet retuned.
