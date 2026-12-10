@@ -44,7 +44,7 @@ function undelta(a, nx) {
   }
 }
 
-const V = '?v=petct1'; // change when assets/ct changes, so browsers drop cached copies
+const V = '?v=petct2'; // change when assets/ct changes, so browsers drop cached copies
 
 export async function loadAssets(base, onProgress = () => {}) {
   const meta = await (await fetch(base + 'meta.json' + V)).json();

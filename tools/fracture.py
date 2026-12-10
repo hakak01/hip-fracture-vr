@@ -73,6 +73,8 @@ def femur_landmarks(pf, hc, shaft):
         "trochFossa": nearest(pf, gt_tip + 12 * MED + 10 * POST + 8 * INF),
         "lineaAspera": extreme(pf, POST, lev(s_lt + 110, s_lt + 116)),
         "adductorTubercle": extreme(pf, MED, lev(s.max() - 52, s.max() - 46)),
+        # gluteal tuberosity (gluteus maximus insertion): posterolateral shaft just below the lesser trochanter
+        "glutealTub": extreme(pf, LAT + POST, lev(s_lt + 10, s_lt + 25)),
         "sLT": float(s_lt), "sGT": float(s_gt),
     }
     return L
@@ -91,6 +93,8 @@ def pelvis_landmarks(ph, sac, hc):
     L["pubicBody"] = extreme(ph, ANT + INF, x > hc[0] + 55)
     L["ischiopubic"] = extreme(ph, INF, (z > hc[2] + 30) & (x > hc[0] + 40))
     L["iliopectineal"] = nearest(ph, hc + 25 * MED + 20 * ANT + 8 * SUP)
+    # gluteus maximus origin: posterior ilium by the posterior superior iliac spine (one line for the whole muscle)
+    L["gmaxOrigin"] = extreme(ph, POST, (x > hc[0] + 10) & (x < hc[0] + 35) & (z > hc[2] - 80) & (z < hc[2] - 40))
     sx = sac[:, 0]
     L["sacrumAnt"] = extreme(sac, ANT, (sx < -10) & (sac[:, 2] > hc[2] - 75) & (sac[:, 2] < hc[2] - 30))
     return L

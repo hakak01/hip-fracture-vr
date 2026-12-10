@@ -1,7 +1,7 @@
 // Hip Fracture VR Trainer — milestone 3: movable C-arm, DHS guidewire, scoring.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { loadAssets } from './assets.js?v=petct1';
+import { loadAssets } from './assets.js?v=petct2';
 import { buildRoom, buildSideFurniture, TABLE_TOP } from './room.js';
 import { Patient } from './patient.js';
 import { CArm } from './carm.js';
