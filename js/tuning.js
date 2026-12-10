@@ -3,7 +3,7 @@
 // "Copy settings" puts the numbers on the clipboard so they can be sent back for permanent changes.
 import { MUSCLES, defaultSettings } from './muscles.js';
 
-const KEY = 'hipvr.tuning.v1';
+const KEY = 'hipvr.tuning.v2'; // v2: new defaults and gluteus maximus (Dec 2026); old saved values are ignored
 const TISSUE_UI = [
   ['gravity', 'Gravity (×g)', 0, 2, 0.05],
   ['friction', 'Bone friction', 0, 1.2, 0.05],
