@@ -18,13 +18,14 @@ const D2R = Math.PI / 180;
 const smooth = t => t * t * (3 - 2 * t);
 
 export const LIMITS = {
-  orbit: [-15, 105], tilt: [-35, 35], wig: [-35, 35],
+  orbit: [-15, 125], tilt: [-35, 35], wig: [-35, 35],
   up: [-120, 120], head: [-150, 150], med: [-120, 120],
 };
 export const PRESETS = {
   AP: { orbit: 0, tilt: 0, wig: 0 },
   OBL: { orbit: 60, tilt: 0, wig: 0 },
   LAT: { orbit: 90, tilt: 0, wig: 0 },
+  MLAT: { orbit: 90, tilt: 0, wig: 0 }, // set in configure(): true lateral of the neck
 };
 const clamp = (k, v) => Math.min(LIMITS[k][1], Math.max(LIMITS[k][0], v));
 
@@ -125,6 +126,14 @@ export class CArm {
     this.side = patient.side;
     this.sideSign = patient.side === 'right' ? 1 : -1;
     this.E = new THREE.Matrix4().makeBasis(this.e1, UP, this.nC);
+    // modified (axial) lateral, AO Surgery Reference: beam perpendicular to the neck and in the
+    // neck-shaft plane, so it allows for anteversion (beam ~15° off the coronal plane, ~40° to the leg)
+    const shaft = new THREE.Vector3().fromArray(L.shaftAxis).normalize();
+    const nP = neckLat.clone().normalize();
+    const dT = patient.dirToWorld(shaft.addScaledVector(nP, -shaft.dot(nP)).normalize());
+    if (dT.dot(dLat) < 0) dT.negate();
+    const dl = dT.applyMatrix4(this.E.clone().transpose()); // local: (-sin o cos w, cos o, sin o sin w)
+    PRESETS.MLAT = { orbit: Math.round(Math.acos(dl.y) / D2R), tilt: 0, wig: Math.round(Math.atan2(dl.z, -dl.x) / D2R) };
     this.apply();
   }
 
@@ -208,6 +217,8 @@ export class CArm {
     if (straight && near(s.orbit, 0)) return 'AP';
     if (straight && near(s.orbit, 90)) return 'LAT';
     if (straight && near(s.orbit, 60)) return 'OBL 30°';
+    const m = PRESETS.MLAT;
+    if (near(s.orbit, m.orbit) && near(s.tilt, 0) && near(s.wig, m.wig)) return 'MOD LAT';
     return this.screen() === 'AP' ? 'AP*' : 'LAT*';
   }
 

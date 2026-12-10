@@ -3,9 +3,9 @@ import { SLIDERS, AUTO_CHOICES } from './reduce.js';
 import { LIMITS } from './carm.js';
 
 const CARM_SLIDERS = [
-  { id: 'orbit', label: 'Orbit (AP → lateral)', unit: '°' },
+  { id: 'orbit', label: 'Orbit (AP → lateral; past 90° = beam up)', unit: '°' },
   { id: 'tilt', label: 'Tilt', unit: '°' },
-  { id: 'wig', label: 'Wig-wag', unit: '°' },
+  { id: 'wig', label: 'Wig-wag (beam to head / foot)', unit: '°' },
   { id: 'up', label: 'Down / up', unit: 'mm' },
   { id: 'head', label: 'Foot / head', unit: 'mm' },
   { id: 'med', label: 'Out / in', unit: 'mm' },
@@ -24,6 +24,7 @@ export class HUD {
     $('btn-ap').onclick = () => app.shoot('AP');
     $('btn-lat').onclick = () => app.shoot('LAT');
     $('btn-obl').onclick = () => app.shoot('OBL');
+    $('btn-mlat').onclick = () => app.shoot('MLAT');
     $('btn-xray').onclick = () => app.shoot();
     $('btn-laser').onclick = () => app.toggleLaser();
     $('btn-guide').onclick = () => app.placeGuide();

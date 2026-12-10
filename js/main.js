@@ -298,10 +298,11 @@ function makeControlPanel() {
   return new Panel({
     width: 0.56, height: 0.47, title: 'C-arm & view',
     items: [
-      { type: 'button', x: 20, y: 56, w: 100, h: 62, label: 'AP', onPress: () => app.shoot('AP'), active: () => app.state.busy === 'AP' },
-      { type: 'button', x: 128, y: 56, w: 110, h: 62, label: 'LAT', onPress: () => app.shoot('LAT'), active: () => app.state.busy === 'LAT' },
-      { type: 'button', x: 246, y: 56, w: 134, h: 62, label: 'OBL 30°', size: 28, onPress: () => app.shoot('OBL'), active: () => app.state.busy === 'OBL' },
-      { type: 'button', x: 388, y: 56, w: 152, h: 62, label: '☢ X-RAY', size: 28, color: '#6b4d10', activeColor: '#c98a10', onPress: () => app.shoot(), active: () => app.state.busy === 'HERE' },
+      { type: 'button', x: 20, y: 56, w: 80, h: 62, label: 'AP', onPress: () => app.shoot('AP'), active: () => app.state.busy === 'AP' },
+      { type: 'button', x: 106, y: 56, w: 86, h: 62, label: 'LAT', onPress: () => app.shoot('LAT'), active: () => app.state.busy === 'LAT' },
+      { type: 'button', x: 198, y: 56, w: 100, h: 62, label: 'OBL 30°', size: 22, onPress: () => app.shoot('OBL'), active: () => app.state.busy === 'OBL' },
+      { type: 'button', x: 304, y: 56, w: 108, h: 62, label: 'MOD LAT', size: 22, onPress: () => app.shoot('MLAT'), active: () => app.state.busy === 'MLAT' },
+      { type: 'button', x: 418, y: 56, w: 122, h: 62, label: '☢ X-RAY', size: 26, color: '#6b4d10', activeColor: '#c98a10', onPress: () => app.shoot(), active: () => app.state.busy === 'HERE' },
       { type: 'label', x: 22, y: 124, w: 520, h: 26, size: 19, color: '#9fb3ba', label: 'Grip blue ring = rotate C-arm · blue bar = move it · A/X = pedal' },
       { type: 'button', x: 20, y: 156, w: 120, h: 54, label: 'Invert', size: 26, onPress: () => app.toggleInvert(), active: () => app.state.invert },
       { type: 'button', x: 148, y: 156, w: 120, h: 54, label: 'Laser', size: 26, onPress: () => app.toggleLaser(), active: () => app.state.laser },
