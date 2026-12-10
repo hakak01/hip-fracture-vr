@@ -1,7 +1,7 @@
 # Hip Fracture VR Trainer
 
 A browser and Meta Quest 3 (WebXR) trainer for a trochanteric hip fracture: reduce the fracture, then place the DHS guidewire.
-Built with three.js. No install, no build step. See [PLAN.md](PLAN.md) for the full brief and milestones.
+Built with three.js. No install, no build step. See [SPEC.md](SPEC.md) and [PROGRESS.md](PROGRESS.md).
 
 **Live site (menu):** https://hakak01.github.io/hip-fracture-vr/
 - VR trainer: https://hakak01.github.io/hip-fracture-vr/trainer.html

@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(lib/**)",
+      "Read(assets/**)",
+      "Read(lateral-viewer/assets/**)",
+      "Read(**/*.glb)",
+      "Read(**/*.gz)",
+      "Read(**/*.bin)",
+      "Read(tools/**)",
+      "Read(lateral-viewer/tools/**)"
+    ]
+  }
+}
