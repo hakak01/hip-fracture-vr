@@ -71,6 +71,7 @@ export function buildRoom(scene) {
   post.name = 'perineal-post';
   room.add(top, column, base, post);
   room.userData.post = post;
+  room.userData.scenery = [floor, walls, lamp]; // hidden in passthrough (MR)
 
   scene.add(room);
   return room;

@@ -82,6 +82,7 @@ export class XRSystem {
 
   /** @param mode 'immersive-vr' (default) or 'immersive-ar' (passthrough) */
   async enter(mode = 'immersive-vr') {
+    this.mode = mode;
     const session = await navigator.xr.requestSession(mode, {
       optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'],
     });

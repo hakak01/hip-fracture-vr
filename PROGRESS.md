@@ -12,11 +12,13 @@
 
 - Dec 2026: Schanz pin now starts on the instrument tray (5th slot). VR: grab it, drop tip near front of hip → goes into neck. "Remove pin" button (VR panel) puts it back on tray. Browser pin sliders insert it automatically. Auto-reduce leaves the pin on the tray (holds the head fragment without it).
 
+- Dec 2026: MR step 1: "Enter MR" button (Quest only) starts passthrough; virtual walls, floor and lamp hidden, table/patient/C-arm stay. "Exit VR" panel button ends it.
+
 ## Current task
-Mixed reality version (Quest 3 passthrough). Not started.
+Mixed reality (Quest 3 passthrough). Step 1 done, needs testing on Quest.
 
 ## Known bugs
 - None recorded. Muscle settings only partly retuned for the new CT.
 
 ## Next step
-Agree a short plan for mixed reality (passthrough + placing the patient on a real table), then build step 1.
+MR step 2: place the patient/table on a real table (point and press trigger to set height and position).

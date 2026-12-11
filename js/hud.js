@@ -50,6 +50,7 @@ export class HUD {
     $('btn-left').onclick = () => app.setSide('left');
     $('btn-view').onclick = () => app.resetView();
     $('btn-vr').onclick = () => app.enterVR();
+    $('btn-mr').onclick = () => app.enterMR();
     $('btn-about').onclick = () => { $('about').hidden = false; };
     $('btn-about-close').onclick = () => { $('about').hidden = true; };
     $('pip').onclick = () => $('pip').classList.toggle('big');
@@ -174,6 +175,7 @@ export class HUD {
   }
 
   showVRButton(show) { $('btn-vr').hidden = !show; }
+  showMRButton(show) { $('btn-mr').hidden = !show; }
 
   setProgress(p, text) {
     $('load-bar').style.width = `${Math.round(p * 100)}%`;

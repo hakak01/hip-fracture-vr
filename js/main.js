@@ -8,7 +8,7 @@ import { CArm } from './carm.js';
 import { DRR } from './drr.js';
 import { Monitor } from './monitor.js';
 import { Panel } from './panel.js';
-import { XRSystem, vrSupported } from './xr.js';
+import { XRSystem, vrSupported, arSupported } from './xr.js';
 import { HUD } from './hud.js';
 import { FractureSim } from './physics.js';
 import { FractureView } from './fracture.js';
@@ -45,7 +45,8 @@ renderer.xr.enabled = true;
 document.getElementById('app').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0f1a20);
+const roomColour = new THREE.Color(0x0f1a20);
+scene.background = roomColour;
 const rig = new THREE.Group();
 scene.add(rig);
 const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.02, 40);
@@ -284,6 +285,7 @@ app.resetView = () => {
 };
 
 app.enterVR = () => xr.enter().catch(err => alert('Could not start VR: ' + err.message));
+app.enterMR = () => xr.enter('immersive-ar').catch(err => alert('Could not start MR: ' + err.message));
 app.exitVR = () => xr.exit();
 
 function refresh() {
@@ -601,10 +603,16 @@ async function start() {
     hud.setVisible(false);
     controlPanel.mesh.visible = true;
     reductionPanel.mesh.visible = true;
+    // passthrough: see the real room instead of the virtual walls and floor
+    const mr = xr.mode === 'immersive-ar';
+    scene.background = mr ? null : roomColour;
+    for (const m of room.userData.scenery) m.visible = !mr;
     xr.goHome();
   };
   xr.onEnd = () => {
     app.state.inVR = false;
+    scene.background = roomColour;
+    for (const m of room.userData.scenery) m.visible = true;
     rig.position.set(0, 0, 0);
     rig.rotation.set(0, 0, 0);
     controlPanel.mesh.visible = false;
@@ -627,6 +635,7 @@ async function start() {
   applySide();
   refresh();
   hud.showVRButton(await vrSupported());
+  hud.showMRButton(await arSupported());
   hud.hideLoading();
 
   const clock = new THREE.Clock();
