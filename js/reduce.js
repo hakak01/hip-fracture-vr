@@ -82,6 +82,7 @@ export class Reducer {
       q.premultiply(new Quaternion().setFromAxisAngle(Y, deg(v.pvv)));
       q.premultiply(new Quaternion().setFromAxisAngle(X, deg(-v.pflex)));
       s.holdPin(q, 0.015);
+      s.pinHold.auto = false;
     }
     this.liftPush.force = v.lift;
     this.neckPush.force = v.push;
@@ -140,6 +141,7 @@ export class Reducer {
     const pq = a.from.pq.clone().slerp(a.to.pq, k);
     this.sim.holdFoot(pos, q, 0.003);
     this.sim.holdPin(pq, 0.002);
+    this.sim.pinHold.auto = true; // Auto-reduce holds the head fragment without the Schanz pin
     if (a.t >= 1) {
       this.status = AUTO_CHOICES.find(c => c.id === a.kind).label + ' — held';
       this.anim = null;

@@ -657,7 +657,7 @@ async function start() {
     if (carm.version !== laserV && laserT <= 0) { laserV = carm.version; carm.updateLaser(laserTargets()); }
     // physics
     sim.tools = tools.tips(patient);
-    if (sim.pinHold.active && !fracView.pin.visible) app.insertPin(); // sliders / Auto-reduce put the pin in
+    if (sim.pinHold.active && !sim.pinHold.auto && !fracView.pin.visible) app.insertPin(); // pin sliders put the pin in; Auto-reduce leaves it on the tray
     reducer.update(dt);
     sim.update(dt);
     fracView.update();

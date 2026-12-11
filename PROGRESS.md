@@ -10,7 +10,7 @@
 - Dec 2026: C-arm now rolls under the table for lateral views (as AO): source lateral at hip, intensifier distal between legs. Orbit sign flipped: LAT 90°, MOD LAT ~73°, OBL 30° = 120° (same image as before). Lateral images flipped so they look as before.
 - Dec 2026: orbit limited to 90° (as a real C-arm); 30° oblique view and buttons removed. Monitor strip now has MOD LAT.
 
-- Dec 2026: Schanz pin now starts on the instrument tray (5th slot). VR: grab it, drop tip near front of hip → goes into neck. "Remove pin" button (VR panel) puts it back on tray. Browser pin sliders / Auto-reduce insert it automatically.
+- Dec 2026: Schanz pin now starts on the instrument tray (5th slot). VR: grab it, drop tip near front of hip → goes into neck. "Remove pin" button (VR panel) puts it back on tray. Browser pin sliders insert it automatically. Auto-reduce leaves the pin on the tray (holds the head fragment without it).
 
 ## Current task
 Mixed reality version (Quest 3 passthrough). Not started.
