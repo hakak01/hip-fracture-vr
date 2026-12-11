@@ -74,8 +74,8 @@ export class ToolCal {
   set(fn) { fn(this.prof); this.saveTool(); this.build(); }
 
   /** tool path in the tool frame (mm): list of curves */
-  path() {
-    const pr = this.prof, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  path(pr = this.prof) {
+    const V = (x, y, z) => new THREE.Vector3(x, y, z);
     if (!pr.curved) return [new THREE.LineCurve3(V(0, 0, 0), V(0, 0, pr.len))];
     const a = V(-pr.curve[0], -pr.curve[1], Math.min(BEND, pr.len * 0.5));
     return [new THREE.QuadraticBezierCurve3(V(0, 0, 0), V(-pr.curve[0], -pr.curve[1], a.z * 0.45), a),
@@ -139,11 +139,20 @@ export class ToolCal {
   }
 
   /** held tool matched to the real one: grip-frame matrix (tip at origin, +z to handle) and length (m); null if not this hand */
-  heldMatrix(id, state) {
+  heldMatrix(id, state, anyHand) {
     const pr = this.p[id];
-    if (!pr || !state || !state.source || state.source.handedness !== pr.hand) return null;
+    if (!pr || !state || !state.source || (!anyHand && state.source.handedness !== pr.hand)) return null;
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(pr.rot[0] * DEG, pr.rot[1] * DEG, pr.rot[2] * DEG, 'YXZ'));
     return { m: new THREE.Matrix4().compose(new THREE.Vector3().fromArray(pr.tip).multiplyScalar(0.001), q, new THREE.Vector3(1, 1, 1)), len: pr.len / 1000 };
+  }
+
+  /** solid copy of a tool's shape (metres, tip at origin, +z to handle), straight or curved */
+  shape(id) {
+    const pr = this.p[id], cp = new THREE.CurvePath();
+    for (const c of this.path(pr)) cp.add(c);
+    const m = new THREE.Mesh(new THREE.TubeGeometry(cp, pr.curved ? 24 : 1, pr.dia / 2, 10, false));
+    m.scale.setScalar(0.001);
+    return m;
   }
 
   handState() { return this.xr.controllers.find(s => s.source && s.source.handedness === this.prof.hand) || null; }

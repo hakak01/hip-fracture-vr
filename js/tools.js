@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { TABLE_TOP } from './room.js';
 
+const HELD = new THREE.MeshStandardMaterial({ color: 0xff30d0, roughness: 0.4 }); // magenta: calibrated tool in the hand
+
 function cyl(r, len, mat, z0) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 16), mat);
   m.rotation.x = Math.PI / 2;      // along -z when held
@@ -23,7 +25,7 @@ function makeTool(kind) {
     g.add(bar);
     const rod = cyl(0.0016, 0.29, steel, -0.01);
     g.add(rod);
-    return { kind, group: g, tip: new THREE.Vector3(0, 0, -0.30), radius: 0, grip: grip2, held: false, placed: false, bar, rod, len: 0.29 };
+    return { kind, group: g, tip: new THREE.Vector3(0, 0, -0.30), radius: 0, grip: grip2, held: false, placed: false, bar, rod, steel, len: 0.29 };
   }
   if (kind === 'schanz') {
     // Schanz pin with a blue T-handle (handle across x, pin along -z)
@@ -74,8 +76,10 @@ export class Tools {
     this.onPinDrop = null;            // set by main: returns true if the pin went into the bone
     this.entry = makeTool('entry');   // slot 5: PFN entry guidewire; stays in the bone when dropped at the trochanter
     this.onEntryDrop = null;          // set by main: returns true if the wire stays in the bone
+    // slot 6: PFN entry awl, shaped by its calibration (main sets the mesh with setAwl); tip at the group origin
+    this.awl = { kind: 'awl', group: new THREE.Group(), tip: new THREE.Vector3(), radius: 0, grip: HELD.clone(), held: false };
     for (const it of this.items) this.root.add(it.group);
-    this.root.add(this.schanz.group, this.entry.group);
+    this.root.add(this.schanz.group, this.entry.group, this.awl.group);
     this.place(1);
   }
 
@@ -94,6 +98,16 @@ export class Tools {
     const en = this.entry;
     en.home = { pos: this.slots[5].clone(), quat: new THREE.Quaternion() };
     if (!en.held && !en.placed) this.goHome(en);
+    this.awl.home = { pos: new THREE.Vector3(-0.78 * sideSign - 0.215 * sideSign, TABLE_TOP + 0.03, 0.40), quat: new THREE.Quaternion() };
+    if (!this.awl.held) this.goHome(this.awl);
+  }
+
+  /** awl shape (mesh in metres, tip at origin, +z to handle) */
+  setAwl(mesh) {
+    const it = this.awl;
+    for (const c of [...it.group.children]) { c.removeFromParent(); c.geometry.dispose(); }
+    mesh.material = it.grip;
+    it.group.add(mesh);
   }
 
   /** Schanz pin back on the tray (true) or into the bone (false) */
@@ -115,6 +129,7 @@ export class Tools {
   setLen(it, len) {
     if (!it.rod) return;
     it.bar.visible = !len;
+    it.rod.material = len ? HELD : it.steel;
     it.len = len || 0.29;
     it.rod.scale.y = it.len / 0.29;
     it.rod.position.z = it.tip.z + it.len / 2;
@@ -122,7 +137,7 @@ export class Tools {
 
   /** grabbable descriptions for the VR system */
   grabbables() {
-    return [...this.items, this.schanz, this.entry].map(it => ({
+    return [...this.items, this.schanz, this.entry, this.awl].map(it => ({
       id: it.kind,
       radius: 0.1,
       worldPos: (out = new THREE.Vector3()) => it.group.visible ? it.group.getWorldPosition(out) : out.set(1e3, 1e3, 1e3),
@@ -133,6 +148,7 @@ export class Tools {
           it.placed = false;
           it.group.matrixAutoUpdate = true;
         }
+        if (it === this.awl && this.awlShape) this.setAwl(this.awlShape()); // latest calibration
         it.held = true;
       },
       move: (pose, s) => {

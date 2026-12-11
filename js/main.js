@@ -594,7 +594,7 @@ async function start() {
   scene.add(tools.root);
   // Schanz pin dropped near the front of the hip goes into the femoral neck
   // awl / PFN wire held in the calibrated hand sits on the real tool
-  tools.calib = (it, s) => it === tools.entry && toolcal ? toolcal.heldMatrix(toolcal.id === 'awl' ? 'awl' : 'pfn', s) : null;
+  tools.calib = (it, s) => !toolcal ? null : it === tools.entry ? toolcal.heldMatrix('pfn', s) : it === tools.awl ? toolcal.heldMatrix('awl', s, true) : null;
   tools.onPinDrop = it => {
     if (!fracView) return false;
     it.group.updateMatrixWorld();
@@ -624,6 +624,8 @@ async function start() {
   xr.calib = new RodCalib(xr);
   xr.calib.onChange = () => controlPanel.draw();
   toolcal = xr.toolcal = new ToolCal({ xr, patient, sim, fracView, entry, scene });
+  tools.awlShape = () => toolcal.shape('awl');
+  tools.setAwl(tools.awlShape());
   let savedCam = null;
   xr.onStart = () => {
     app.state.inVR = true;
@@ -648,7 +650,7 @@ async function start() {
     controlPanel.mesh.visible = false;
     reductionPanel.mesh.visible = false;
     toolcal.onEnd();
-    for (const it of [...tools.items, tools.schanz, tools.entry]) if (it.held) tools.goHome(it);
+    for (const it of [...tools.items, tools.schanz, tools.entry, tools.awl]) if (it.held) tools.goHome(it);
     hud.setVisible(true);
     controls.enabled = true;
     if (savedCam) {
