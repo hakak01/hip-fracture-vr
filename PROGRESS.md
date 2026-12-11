@@ -30,9 +30,10 @@
 
 - Dec 2026: Block calibration (Tool calib panel, new row): "Calibrate block" → touch tool tip on top corners A (head end outer), B (head end inner), C (foot end outer), trigger each. Femur moves into the 13.5×8.5×14 cm block: shaft along long side, front up, GT tip at middle of head-end face. Shows width/length/corner error, cyan box outline. "Block ON/OFF", "Reset block". MR only, this session only (not saved). Bone nudge works on top.
 - Dec 2026: Block fix: patient no longer moves into the block (sank into table, X-ray missed hip). Now the real room is re-aligned instead: patient, table and C-arm stay together, real block lines up with the virtual femur. Block OFF / Reset = back to table placement.
+- Dec 2026: Block fix 2: room now turns only about the vertical (no tilt), so table, patient and C-arm stay level; GT tip still lands on the block and table/C-arm drop to match block height.
 
 ## Current task
-Quest: retest block calibration: patient stays on table? Box on femur at GT? AP/lateral X-ray show hip?
+Quest: retest block calibration: table/patient level now? Table + C-arm lower, near real floor? Box on femur at GT? AP/lateral X-ray show hip?
 Quest: test block calibration (numbers within ~5 mm / 3°?). Is GT tip in the right place on the block?
 Quest: check held awl / entry wire / DHS drill wire sit on the real tool. Test fine-tune drag (other hand trigger) + arrows/ring. Maybe later: half-speed drag for precision.
 Test Tool calib on Quest (MR): Pivot, Axis, Wobble, Touch test. "Calibrate rod" button kept.

@@ -517,10 +517,11 @@ export class ToolCal {
     if (blk) {   // patient stays on the table; move the real world (rig) so the real block sits on the femur
       const F = this.blockFrame(true);                                   // block in rig (real room) space
       const s = this.sim.shaft.clone(); if (s.z < 0) s.negate();
-      const zc = P.dirToWorld(s), yc = P.dirToWorld(new THREE.Vector3(0, 1, 0));
-      yc.addScaledVector(zc, -yc.dot(zc)).normalize();
-      const Mc = new THREE.Matrix4().makeBasis(yc.clone().cross(zc), yc, zc);
-      const q = new THREE.Quaternion().setFromRotationMatrix(Mc.multiply(F.M.clone().transpose()));
+      const zc = P.dirToWorld(s);
+      // turn the room about the vertical only (yaw), so table, patient and C-arm stay level
+      const bz = new THREE.Vector3().setFromMatrixColumn(F.M, 2);
+      const yaw = Math.atan2(bz.x, bz.z) - Math.atan2(zc.x, zc.z);
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -yaw);
       const R = this.xr.rig;
       R.quaternion.copy(q);
       R.position.copy(P.toWorld(this.entry.gt)).sub(F.G.clone().applyQuaternion(q));
