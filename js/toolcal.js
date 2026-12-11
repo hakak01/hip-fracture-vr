@@ -88,13 +88,15 @@ export class ToolCal {
     const cp = new THREE.CurvePath();
     for (const c of this.path()) cp.add(c);
     if (fine) {
-      const g = new THREE.BufferGeometry().setFromPoints(cp.getPoints(16));
-      this.inner.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x7fffd4, transparent: true, opacity: 0.6, depthTest: false })));
+      const g = new THREE.TubeGeometry(cp, pr.curved ? 24 : 1, Math.max(2.5, pr.dia / 2), 10, false); // thick, bright, seen through the real tool
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x40ffd0, transparent: true, opacity: 0.55, depthTest: false }));
+      m.renderOrder = 9;
+      this.inner.add(m);
     } else {
       const g = new THREE.TubeGeometry(cp, pr.curved ? 24 : 1, pr.dia / 2, 10, false);
       this.inner.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xc7cfd4, metalness: 0.8, roughness: 0.3, transparent: true, opacity: 0.55 })));
     }
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(fine ? 2 : Math.max(1.2, pr.dia / 2), 12, 8),
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(fine ? 5 : Math.max(1.2, pr.dia / 2), 12, 8),
       new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.8, depthTest: !fine }));
     this.inner.add(tip);
     this.pose();

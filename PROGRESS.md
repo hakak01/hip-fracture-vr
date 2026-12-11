@@ -25,7 +25,7 @@
 - Dec 2026: Tool calibration (js/toolcal.js): "Tool calib" button → panel. Awl/PFN wire/DHS wire profiles (saved per tool), fine-tune with sticks, pivot (10 s) + axis (slide 5 s) fits, touch/angle/wobble tests, live readout, bone nudge (MR only). Tracked tool shows on X-rays. Solvers checked with fake data, not yet on Quest.
 - Dec 2026: simple guided CALIBRATE button tried, then removed at user's request (git revert). Tool calib panel is back to the full button set.
 - Dec 2026: Fine-tune easier (step C): coloured arrows at tool tip (red X, green Y, blue Z; bright = active, stick up = along it), white ring = active turn axis; plain words on panel (sideways, up/down, back/forward; tilt, swing, twist).
-- Dec 2026: Fine-tune step B: in Fine-tune tool, other hand holds trigger (not on menu) = drag yellow tool, wrist twist turns it; let go = saved. Sticks still for the last mm.
+- Dec 2026: Fine-tune step B: in Fine-tune tool, other hand holds trigger (not on menu) = drag yellow tool, wrist twist turns it; let go = saved. Sticks still for the last mm. Fine-tune tool now thick bright see-through tube + 5 mm tip ball (was too hard to see).
 
 ## Current task
 Quest: test fine-tune drag (other hand trigger) + arrows/ring. Maybe later: half-speed drag for precision.
