@@ -607,7 +607,7 @@ async function start() {
   for (const p of [controlPanel, reductionPanel]) { p.mesh.visible = false; scene.add(p.mesh); }
 
   const grabbables = makeGrabbables();
-  xr = new XRSystem(renderer, rig, camera, () => (toolcal.wizOn ? [toolcal.panel] : [monitor.panel, controlPanel, reductionPanel, toolcal.panel]),
+  xr = new XRSystem(renderer, rig, camera, () => [monitor.panel, controlPanel, reductionPanel, toolcal.panel],
     () => (toolcal.busy ? [] : grabbables), () => monitor.handles);
   xr.onPedal = () => app.shoot();
   xr.onPlaced = () => controlPanel.draw();
