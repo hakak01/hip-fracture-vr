@@ -18,6 +18,8 @@ const TOUCH = ['greater trochanter tip', 'piriformis fossa', 'lesser trochanter'
 const T_AX = ['X', 'Y', 'Z', 'curve X', 'curve Y'];
 const R_AX = ['pitch', 'yaw', 'roll'];
 const B_T = ['X (+left)', 'Y (+ant)', 'Z (+distal)'];
+const T_WORD = ['sideways (X, red)', 'up/down (Y, green)', 'back/forward (Z, blue)', 'bend X', 'bend Y'];
+const R_WORD = ['tilt up/down (pitch)', 'swing sideways (yaw)', 'twist (roll)'];
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } };
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -49,6 +51,7 @@ export class ToolCal {
     this.tool.add(this.inner);
     this.tool.visible = false;
     this.build();
+    this.makeGuide();
 
     this.panel = this.makePanel();
     this.panel.mesh.visible = false;
@@ -95,6 +98,36 @@ export class ToolCal {
       new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.8, depthTest: !fine }));
     this.inner.add(tip);
     this.pose();
+  }
+
+  /** coloured arrows at the tip (grip frame): red X, green Y, blue Z = which way stick-up moves; white ring = active turn */
+  makeGuide() {
+    const g = this.guide = new THREE.Group();
+    g.scale.setScalar(0.001);
+    g.visible = false;
+    this.arrows = [[1, 0, 0, 0xff4040], [0, 1, 0, 0x40ff60], [0, 0, 1, 0x4090ff]].map(([x, y, z, c]) => {
+      const a = new THREE.ArrowHelper(new THREE.Vector3(x, y, z), new THREE.Vector3(), 35, c, 10, 6);
+      a.traverse(o => { if (o.material) Object.assign(o.material, { depthTest: false, transparent: true }); o.renderOrder = 10; });
+      g.add(a);
+      return a;
+    });
+    this.ring = new THREE.Mesh(new THREE.TorusGeometry(18, 0.8, 6, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 0.8 }));
+    this.ring.renderOrder = 10;
+    g.add(this.ring);
+  }
+
+  poseGuide() {
+    const on = this.mode === 'tool';
+    this.guide.visible = on && this.tool.visible;
+    if (!on) return;
+    this.guide.position.copy(this.tipOffset());
+    this.arrows.forEach((a, i) => {
+      const act = i === this.tAx;
+      a.setLength(act ? 45 : 25, act ? 12 : 7, act ? 8 : 4);
+      a.traverse(o => { if (o.material) o.material.opacity = act ? 1 : 0.35; });
+    });
+    const ax = this.rAx === 0 ? new THREE.Vector3(1, 0, 0) : this.rAx === 1 ? new THREE.Vector3(0, 1, 0) : this.axisC();
+    this.ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), ax);
   }
 
   pose() {
@@ -160,8 +193,8 @@ export class ToolCal {
     this.mode = m;
     if (m) for (const s of this.xr.controllers) this.xr.drop(s); // no limb / pin / lever grabbing while nudging
     this.build();
-    this.say(m === 'tool' ? `Tool hand stick = move tip, other stick = rotate; B/Y = axis; hold grip = coarse`
-      : m === 'bone' ? 'Bone: tool-hand stick = move, other stick = rotate; B/Y = axis; grip = coarse' : 'Saved.');
+    if (m === 'tool') this.say(`Move: ${T_WORD[this.tAx]} · Turn: ${R_WORD[this.rAx]}`, 'Tool stick up = along bright arrow; other stick = turn (white ring); B/Y = next; grip = coarse');
+    else this.say(m === 'bone' ? 'Bone: tool-hand stick = move, other stick = rotate; B/Y = axis; grip = coarse' : 'Saved.', '');
   }
 
   say(m, m2) { this.msg = m; if (m2 !== undefined) this.msg2 = m2; if (this.panel) this.panel.draw(); }
@@ -363,8 +396,10 @@ export class ToolCal {
   nudge(dt) {
     const a = this.stick(this.handState(), 'a', dt), b = this.stick(this.otherState(), 'b', dt);
     const nT = this.mode === 'tool' && this.prof.curved ? 5 : 3;
-    if (a.cycle) { this.tAx = (this.tAx + 1) % nT; this.panel.draw(); }
-    if (b.cycle) { this.rAx = (this.rAx + 1) % 3; this.panel.draw(); }
+    if (a.cycle) this.tAx = (this.tAx + 1) % nT;
+    if (b.cycle) this.rAx = (this.rAx + 1) % 3;
+    if ((a.cycle || b.cycle) && this.mode === 'tool') this.say(`Move: ${T_WORD[this.tAx]} · Turn: ${R_WORD[this.rAx]}`);
+    else if (a.cycle || b.cycle) this.panel.draw();
     if (!a.n && !b.n) return;
     const mm = a.n * (a.coarse ? 5 : 1), deg = b.n * (b.coarse ? 2 : 0.5);
     if (this.mode === 'tool') {
@@ -397,7 +432,7 @@ export class ToolCal {
     r.updateMatrixWorld(true);
   }
 
-  onEnd() { this.close(); this.applyBone(false); this.tool.removeFromParent(); this.ro.mesh.removeFromParent(); }
+  onEnd() { this.close(); this.applyBone(false); this.tool.removeFromParent(); this.guide.removeFromParent(); this.ro.mesh.removeFromParent(); }
 
   // ---------- live readout ----------
   measure() {
@@ -432,8 +467,9 @@ export class ToolCal {
     const xr = this.xr, s = this.handState();
     this.applyBone(xr.mode === 'immersive-ar');
     const show = this.shown() && !!s;
-    if (show && this.tool.parent !== s.grip) { s.grip.add(this.tool); s.grip.add(this.ro.mesh); }
+    if (show && this.tool.parent !== s.grip) { s.grip.add(this.tool); s.grip.add(this.ro.mesh); s.grip.add(this.guide); }
     this.tool.visible = show;
+    this.poseGuide();
     this.ro.mesh.visible = show && this.readout;
     if (this.mode) this.nudge(dt);
     this.capture(dt);
