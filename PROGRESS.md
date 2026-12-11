@@ -23,18 +23,16 @@
 - Dec 2026: MR rod calibration step 1: "Calibrate rod" (VR panel): tip in dent, trigger, rotate 5 s → least-squares pivot fit (js/calib.js), saved per hand in localStorage, yellow ball at tip. Rejects error > 3 mm.
 
 - Dec 2026: Tool calibration (js/toolcal.js): "Tool calib" button → panel. Awl/PFN wire/DHS wire profiles (saved per tool), fine-tune with sticks, pivot (10 s) + axis (slide 5 s) fits, touch/angle/wobble tests, live readout, bone nudge (MR only). Tracked tool shows on X-rays. Solvers checked with fake data, not yet on Quest.
+- Dec 2026: Simple calibration: Tool calib panel now = tool buttons + big CALIBRATE. Guided: tip in dent, HOLD trigger + wiggle, auto-stops (150 poses, >35° tilt), hand = the one pulling trigger; direction auto (tip → controller), length = tip distance; step 2 touch table, Done. Old buttons under "More…". Tested with fake controller.
 
 ## Current task
-User could NOT calibrate with Tool calib (too complex). Plan sent, waiting for OK:
-1) One big "Calibrate" button → guided steps, big text + buzzes, other buttons under "More".
-2) Tip: tip in dent, HOLD trigger + wiggle; stops by itself when enough data (1 buzz ok, 2 buzzes redo).
-3) Direction: auto = from tip toward controller (straight rod); check = touch table, see ball touch.
-Block calibration (PFN practice block 13.5×8.5×14 cm, 3 top corners) still to do; may reuse Nudge bone.
+Test simple CALIBRATE on Quest. Old "Calibrate rod" button still there; remove once this works.
+Block calibration (PFN practice block 13.5×8.5×14 cm, 3 top corners) still to do.
 
 ## Known bugs
 - Muscle settings only partly retuned for the new CT.
 - After "Place on table", C-arm/monitor bases may float or sink if real table height ≠ 92 cm.
 
 ## Next step
-Quest: Tool calib → DHS wire → Pivot, Axis, Wobble, Touch test. Report numbers. Then block calibration, haptics.
+Quest: Tool calib → pick tool → CALIBRATE. Report if ball touches table. Then block calibration, haptics.
 Test entry wire on Quest. Then PFN: entry awl, entry-point scoring (tip / medial / lateral of GT), menu button. Other ideas: keep C-arm/monitor on real floor after placing; save menu positions.

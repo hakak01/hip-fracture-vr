@@ -150,6 +150,8 @@ export class ToolCal {
     this.setMode(null);
     this.task = null;
     this.saveTool();
+    this.msg3 = '';
+    this.panel.items = this.simple;
     this.panel.mesh.visible = false;
   }
 
@@ -171,9 +173,26 @@ export class ToolCal {
     const lab = (y, fn, color = '#c8d8dc', size = 18) => ({ type: 'label', x: 22, y, w: 560, h: 30, size, color, label: fn });
     const sel = i => (this.mode === 'tool' && this.tAx === i ? '▶' : '');
     const rsel = i => (this.mode === 'tool' && this.rAx === i ? '▶' : '');
-    return new Panel({
-      width: 0.6, height: 0.76, title: 'Tool calibration',
-      items: [
+    const tools = [
+      btn(20, 56, 180, 'Awl', () => this.setTool('awl'), () => this.id === 'awl'),
+      btn(210, 56, 180, 'PFN wire', () => this.setTool('pfn'), () => this.id === 'pfn'),
+      btn(400, 56, 180, 'DHS wire', () => this.setTool('dhs'), () => this.id === 'dhs'),
+    ];
+    const big = (y, fn, color, size) => ({ type: 'label', x: 22, y, w: 560, h: 44, size, color, label: fn });
+    const text = [big(300, () => this.msg, '#9fe3b0', 26), big(350, () => this.msg2, '#e8f0f2', 24), big(400, () => this.msg3 || '', '#e8f0f2', 24)];
+    this.simple = [...tools,
+      { type: 'button', x: 20, y: 136, w: 560, h: 110, label: 'CALIBRATE', size: 44, color: '#0a5f3f', onPress: () => this.startWizard() },
+      ...text,
+      btn(20, 680, 180, () => (this.track ? 'Show tool ON' : 'Show tool OFF'), () => { this.track = !this.track; save('toolcal.track', this.track); }, () => this.track, 20),
+      btn(210, 680, 180, 'More…', () => this.showItems(this.full), null, 22),
+      btn(400, 680, 180, 'Close', () => this.close(), null, 22),
+    ];
+    this.wiz = [...text,
+      btn(20, 680, 270, 'Done ✓', () => this.wizDone(), () => this.task && this.task.step === 'check', 24),
+      btn(310, 680, 270, 'Cancel', () => this.wizCancel(), null, 24),
+    ];
+    this.full = [
+        btn(440, 6, 140, '◀ Simple', () => this.showItems(this.simple), null, 20),
         btn(20, 56, 180, 'Awl', () => this.setTool('awl'), () => this.id === 'awl'),
         btn(210, 56, 180, 'PFN wire', () => this.setTool('pfn'), () => this.id === 'pfn'),
         btn(400, 56, 180, 'DHS wire', () => this.setTool('dhs'), () => this.id === 'dhs'),
@@ -207,8 +226,76 @@ export class ToolCal {
         lab(644, () => this.live[0] + '  ' + this.live[1]),
         lab(674, () => this.live[2] + '  ' + this.live[3]),
         lab(706, 'Trigger (tool hand, not on menu) = start/record. Grip menu = move it.', '#7f959c', 15),
-      ],
+    ];
+    return new Panel({ width: 0.6, height: 0.76, title: 'Tool calibration', items: this.simple });
+  }
+
+  showItems(items) { this.panel.items = items; this.panel.hover.clear(); this.panel.draw(); }
+
+  // ---------- simple guided calibration ----------
+  get wizOn() { return !!(this.task && this.task.kind === 'wiz'); }
+
+  startWizard() {
+    this.setMode(null);
+    for (const s of this.xr.controllers) this.xr.drop(s);
+    this.task = { kind: 'wiz', step: 'tip', samples: [], acc: 0, hand: null, maxAng: 0, pct: -1 };
+    this.showItems(this.wiz);
+    this.msg3 = 'It stops by itself. 1 buzz = done.';
+    this.say('Step 1: put the rod tip in a dent.', 'HOLD the trigger and wiggle all ways.');
+  }
+
+  wizCancel() { this.task = null; this.msg3 = ''; this.showItems(this.simple); this.say('Cancelled.', ''); }
+
+  wizDone() {
+    if (!this.task || this.task.step !== 'check') return;
+    this.task = null;
+    this.msg3 = '';
+    this.showItems(this.simple);
+    this.say(`Saved ✓ ${this.prof.name} is ready.`, 'Press CALIBRATE again any time.');
+  }
+
+  wizRetry(why) {
+    const k = this.task, s = k.hand;
+    k.samples = []; k.maxAng = 0; k.hand = null; k.pct = -1;
+    if (s) { this.xr.pulse(s, 1, 80); setTimeout(() => this.xr.pulse(s, 1, 80), 220); }
+    this.msg3 = 'Tip in the dent, HOLD trigger, wiggle.';
+    this.say('Try again.', why);
+  }
+
+  wizard(dt) {
+    const k = this.task;
+    if (k.step !== 'tip') return;
+    const xr = this.xr;
+    if (!k.hand) {
+      const s = xr.controllers.find(c => c.source && c.source.gamepad && xr.trigger(c) > 0.6);
+      if (!s) return;
+      k.hand = s;                                  // the hand that pulls the trigger holds the rod
+      if (s.source.handedness && s.source.handedness !== this.prof.hand) this.set(p => { p.hand = s.source.handedness; });
+      xr.pulse(s, 0.3, 40);
+    }
+    const s = k.hand;
+    if (xr.trigger(s) < 0.3) { this.wizRetry('Keep HOLDING the trigger while you wiggle.'); return; }
+    k.acc += dt;
+    if (k.acc < 1 / 30) return;
+    k.acc = 0;
+    const q = s.grip.quaternion.clone();
+    if (k.samples.length) k.maxAng = Math.max(k.maxAng, q.angleTo(k.samples[0].q));
+    k.samples.push({ q, p: s.grip.position.clone() });
+    const pct = Math.floor(Math.min(1, k.samples.length / 150, k.maxAng / 0.6) * 10) * 10;
+    if (pct !== k.pct) { k.pct = pct; this.say(`Wiggling… ${pct}%`, k.maxAng < 0.6 ? 'Tilt more — bigger circles.' : 'Good, keep going.'); }
+    if (pct < 100) return;
+    if (!this.pivotSolve(k.samples)) { this.wizRetry('The tip moved. Keep it still in the dent.'); return; }
+    // direction: straight rod from the tip back toward the controller
+    const t = this.tipOffset(), d = t.clone().negate().normalize();
+    this.set(p => {
+      p.rot = [+(Math.atan2(-d.y, Math.hypot(d.x, d.z)) / DEG).toFixed(2), +(Math.atan2(d.x, d.z) / DEG).toFixed(2), 0];
+      p.len = Math.round(t.length() * 1000);
     });
+    this.track = true; save('toolcal.track', true);
+    xr.pulse(s, 1, 250);
+    k.step = 'check';
+    this.msg3 = 'Yes: press Done. No: Cancel, then CALIBRATE.';
+    this.say(`Step 2: touch the table with the rod tip.`, 'Does the yellow ball touch it too?');
   }
 
   // ---------- captures and tests ----------
@@ -231,6 +318,7 @@ export class ToolCal {
   /** trigger on the tool hand; returns true if used */
   onTrigger(state) {
     const k = this.task;
+    if (k && k.kind === 'wiz') { if (k.step === 'check') this.wizDone(); return true; }
     if (!k || state !== this.handState()) return false;
     const w = this.world();
     if (k.kind === 'touch') { if (w) this.touch(w); return true; }
@@ -436,7 +524,7 @@ export class ToolCal {
     this.tool.visible = show;
     this.ro.mesh.visible = show && this.readout;
     if (this.mode) this.nudge(dt);
-    this.capture(dt);
+    if (this.wizOn) this.wizard(dt); else this.capture(dt);
     this.redrawT -= dt;
     if (this.redrawT <= 0 && show) {
       this.redrawT = 0.25;
