@@ -18,6 +18,7 @@ import { EntryWire } from './entry.js';
 import { Tuning } from './tuning.js';
 import { DHS, WIRE_LEN, BARREL } from './dhs.js';
 import { Sounds } from './audio.js';
+import { RodCalib } from './calib.js';
 import { scoreWire, scoreLines } from './score.js';
 
 const ASSETS = 'assets/ct/';
@@ -310,7 +311,7 @@ function readoutText(m) {
 // ---------- VR panels ----------
 function makeControlPanel() {
   return new Panel({
-    width: 0.56, height: 0.47, title: 'C-arm & view',
+    width: 0.56, height: 0.53, title: 'C-arm & view',
     items: [
       { type: 'button', x: 20, y: 56, w: 110, h: 62, label: 'AP', onPress: () => app.shoot('AP'), active: () => app.state.busy === 'AP' },
       { type: 'button', x: 136, y: 56, w: 120, h: 62, label: 'LAT', onPress: () => app.shoot('LAT'), active: () => app.state.busy === 'LAT' },
@@ -330,6 +331,8 @@ function makeControlPanel() {
       { type: 'button', x: 190, y: 360, w: 180, h: 56, label: 'Place on table', size: 22, onPress: () => app.placeOnTable(), active: () => !!(xr && xr.placing) },
       { type: 'button', x: 380, y: 360, w: 160, h: 56, label: 'Exit VR', size: 26, color: '#7a2b25', onPress: () => app.exitVR() },
       { type: 'label', x: 22, y: 424, w: 520, h: 30, size: 19, color: '#9fb3ba', label: () => xr && xr.placing ? 'Controller on table at hip, tip toward feet, press trigger' : `X-rays: ${app.state.shots} (${app.state.seconds.toFixed(1)} s)` },
+      { type: 'button', x: 20, y: 462, w: 160, h: 50, label: 'Calibrate rod', size: 21, onPress: () => xr.calib.arm(), active: () => !!(xr && xr.calib && (xr.calib.armed || xr.calib.cap)) },
+      { type: 'label', x: 190, y: 462, w: 350, h: 50, size: 17, color: '#ffe08a', label: () => (xr && xr.calib ? xr.calib.msg : '') },
     ],
   });
 }
@@ -604,6 +607,8 @@ async function start() {
   xr = new XRSystem(renderer, rig, camera, () => [monitor.panel, controlPanel, reductionPanel], () => grabbables, () => monitor.handles);
   xr.onPedal = () => app.shoot();
   xr.onPlaced = () => controlPanel.draw();
+  xr.calib = new RodCalib(xr);
+  xr.calib.onChange = () => controlPanel.draw();
   let savedCam = null;
   xr.onStart = () => {
     app.state.inVR = true;

@@ -61,6 +61,7 @@ export class XRSystem {
       ctrl.addEventListener('selectstart', () => {
         if (state.held) return; // the trigger belongs to the object in the hand (e.g. the drill)
         if (this.placing && !state.hit) { this.placeAt(state); return; }
+        if (this.calib && this.calib.armed && !state.hit) { this.calib.start(state); return; }
         if (state.hit) state.hit.panel.pointerDown(i, state.hit.uv);
         else if (state.near) this.take(state, 'select');
       });
@@ -282,6 +283,7 @@ export class XRSystem {
       }
     });
     this.updateMoves(dt);
+    if (this.calib) this.calib.update(dt);
     if (this.mode !== 'immersive-ar') this.locomotion(dt); // MR: walk for real, keep the patient on the real table
   }
 

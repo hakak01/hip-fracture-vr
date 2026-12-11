@@ -20,12 +20,17 @@
 
 - Dec 2026: PFN step 1: orange-handle 3.2 mm entry wire on tray (6th slot). VR: drop tip within 10 cm of greater trochanter tip → stays in bone, moves with head fragment, shows on X-ray; grab again to move. Browser: PFN tab sliders (ML/AP shift, tilts) + Remove. Reduction panel: "Remove PFN entry wire".
 
+- Dec 2026: MR rod calibration step 1: "Calibrate rod" (VR panel): tip in dent, trigger, rotate 5 s → least-squares pivot fit (js/calib.js), saved per hand in localStorage, yellow ball at tip. Rejects error > 3 mm.
+
 ## Current task
-PFN entry wire step 1 done; needs testing on Quest.
+Block calibration for PFN entry practice. Block 13.5 wide (L-M) × 8.5 deep (A-P) × 14 long cm.
+Plan: 3 corners on TOP (proximal) end face: A front-lateral, B back-lateral, C front-medial.
+Femur placed with GT tip ~1 cm under top face, lateral side; head/neck toward medial. Then haptic buzz on cortex entry + head perforation.
 
 ## Known bugs
 - Muscle settings only partly retuned for the new CT.
 - After "Place on table", C-arm/monitor bases may float or sink if real table height ≠ 92 cm.
 
 ## Next step
+Test rod calibration on Quest (error should be < 3 mm). Then block calibration (step 2), haptics (step 3).
 Test entry wire on Quest. Then PFN: entry awl, entry-point scoring (tip / medial / lateral of GT), menu button. Other ideas: keep C-arm/monitor on real floor after placing; save menu positions.
