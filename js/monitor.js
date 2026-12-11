@@ -61,6 +61,19 @@ export class Monitor {
     this.panel.mesh.position.set(0, Y0 - S / 2 - 0.13, 0.03);
     this.panel.mesh.rotation.x = -0.25;
     this.root.add(this.panel.mesh);
+
+    // screens + buttons on one movable head (VR: grip it with the ray to move, stick to resize)
+    this.head = new THREE.Group();
+    this.head.position.y = Y0;
+    this.root.add(this.head);
+    this.handles = [];
+    for (const o of [...this.root.children]) {
+      if (o === base || o === pole || o === this.head) continue;
+      o.position.y -= Y0;
+      this.head.add(o);
+      o.userData.moveRoot = this.head;
+      if (o !== this.panel.mesh) this.handles.push(o);
+    }
   }
 
   imageUpdated(view) {
@@ -72,6 +85,9 @@ export class Monitor {
   place(sideSign) {
     this.root.position.set(1.2 * sideSign, 0, 0.8);
     this.root.lookAt(-0.7 * sideSign, 0, 0.05);
+    this.head.position.set(0, 1.82, 0);
+    this.head.quaternion.identity();
+    this.head.scale.setScalar(1);
   }
 }
 

@@ -287,6 +287,8 @@ app.resetView = () => {
 app.enterVR = () => xr.enter().catch(err => alert('Could not start VR: ' + err.message));
 app.enterMR = () => xr.enter('immersive-ar').catch(err => alert('Could not start MR: ' + err.message));
 app.exitVR = () => xr.exit();
+// MR: stand at the side of the real table, face it, rest a controller on it where the hip should be, press trigger
+app.placeOnTable = () => xr.startPlacing(new THREE.Vector3(0, TABLE_TOP, patient.toWorld(new THREE.Vector3(0, 0, 0)).z));
 
 function refresh() {
   hud.refresh();
@@ -310,7 +312,7 @@ function makeControlPanel() {
       { type: 'button', x: 136, y: 56, w: 120, h: 62, label: 'LAT', onPress: () => app.shoot('LAT'), active: () => app.state.busy === 'LAT' },
       { type: 'button', x: 262, y: 56, w: 150, h: 62, label: 'MOD LAT', size: 22, onPress: () => app.shoot('MLAT'), active: () => app.state.busy === 'MLAT' },
       { type: 'button', x: 418, y: 56, w: 122, h: 62, label: '☢ X-RAY', size: 26, color: '#6b4d10', activeColor: '#c98a10', onPress: () => app.shoot(), active: () => app.state.busy === 'HERE' },
-      { type: 'label', x: 22, y: 124, w: 520, h: 26, size: 19, color: '#9fb3ba', label: 'Grip blue ring = rotate C-arm · blue bar = move it · A/X = pedal' },
+      { type: 'label', x: 22, y: 124, w: 520, h: 26, size: 17, color: '#9fb3ba', label: 'Grip ring/bar = C-arm · grip menu/screen = move, stick = size · A/X pedal' },
       { type: 'button', x: 20, y: 156, w: 120, h: 54, label: 'Invert', size: 26, onPress: () => app.toggleInvert(), active: () => app.state.invert },
       { type: 'button', x: 148, y: 156, w: 120, h: 54, label: 'Laser', size: 26, onPress: () => app.toggleLaser(), active: () => app.state.laser },
       { type: 'label', x: 280, y: 156, w: 260, h: 54, size: 20, color: '#ffe08a', label: () => carm.angleText().replace(/ {2}/g, ' ') },
@@ -320,9 +322,10 @@ function makeControlPanel() {
       { type: 'button', x: 190, y: 292, w: 160, h: 54, label: 'Left hip', size: 26, onPress: () => app.setSide('left'), active: () => app.state.side === 'left' },
       { type: 'button', x: 360, y: 292, w: 180, h: 54, label: () => (app.state.muscles ? 'Muscles ON' : 'Muscles OFF'), size: 24,
         onPress: () => app.setMuscles(!app.state.muscles), active: () => app.state.muscles },
-      { type: 'button', x: 20, y: 360, w: 250, h: 56, label: 'Reset position', size: 26, onPress: () => xr.goHome() },
-      { type: 'button', x: 290, y: 360, w: 250, h: 56, label: 'Exit VR', size: 28, color: '#7a2b25', onPress: () => app.exitVR() },
-      { type: 'label', x: 22, y: 424, w: 520, h: 30, size: 19, color: '#9fb3ba', label: () => `X-rays: ${app.state.shots} (${app.state.seconds.toFixed(1)} s)` },
+      { type: 'button', x: 20, y: 360, w: 160, h: 56, label: 'Reset', size: 26, onPress: () => xr.goHome() },
+      { type: 'button', x: 190, y: 360, w: 180, h: 56, label: 'Place on table', size: 22, onPress: () => app.placeOnTable(), active: () => !!(xr && xr.placing) },
+      { type: 'button', x: 380, y: 360, w: 160, h: 56, label: 'Exit VR', size: 26, color: '#7a2b25', onPress: () => app.exitVR() },
+      { type: 'label', x: 22, y: 424, w: 520, h: 30, size: 19, color: '#9fb3ba', label: () => xr && xr.placing ? 'Rest controller on real table top at hip, press trigger' : `X-rays: ${app.state.shots} (${app.state.seconds.toFixed(1)} s)` },
     ],
   });
 }
@@ -592,8 +595,9 @@ async function start() {
   for (const p of [controlPanel, reductionPanel]) { p.mesh.visible = false; scene.add(p.mesh); }
 
   const grabbables = makeGrabbables();
-  xr = new XRSystem(renderer, rig, camera, () => [monitor.panel, controlPanel, reductionPanel], () => grabbables);
+  xr = new XRSystem(renderer, rig, camera, () => [monitor.panel, controlPanel, reductionPanel], () => grabbables, () => monitor.handles);
   xr.onPedal = () => app.shoot();
+  xr.onPlaced = () => controlPanel.draw();
   let savedCam = null;
   xr.onStart = () => {
     app.state.inVR = true;

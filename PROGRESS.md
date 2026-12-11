@@ -13,12 +13,15 @@
 - Dec 2026: Schanz pin now starts on the instrument tray (5th slot). VR: grab it, drop tip near front of hip → goes into neck. "Remove pin" button (VR panel) puts it back on tray. Browser pin sliders insert it automatically. Auto-reduce leaves the pin on the tray (holds the head fragment without it).
 
 - Dec 2026: MR step 1: "Enter MR" button (Quest only) starts passthrough; virtual walls, floor and lamp hidden, table/patient/C-arm stay. "Exit VR" panel button ends it.
+- Dec 2026: MR step 2: "Place on table" button (VR panel): rest controller on real table at hip, press trigger → virtual table top + hip move there (xr.placeAt). Thumbstick walking off in MR.
+- Dec 2026: Grip (side button) while pointing at a menu or monitor screen = move it; while holding, stick up/down = farther/closer, left/right = size (xr.startMove/updateMoves). Monitor screens+buttons are one movable `monitor.head`; side change resets it.
 
 ## Current task
-Mixed reality (Quest 3 passthrough). Step 1 done, needs testing on Quest.
+MR step 2 + movable menus/monitor done; needs testing on Quest.
 
 ## Known bugs
-- None recorded. Muscle settings only partly retuned for the new CT.
+- Muscle settings only partly retuned for the new CT.
+- After "Place on table", C-arm/monitor bases may float or sink if real table height ≠ 92 cm.
 
 ## Next step
-MR step 2: place the patient/table on a real table (point and press trigger to set height and position).
+Test on Quest. Ideas: keep C-arm/monitor on real floor after placing; save menu positions.

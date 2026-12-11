@@ -26,12 +26,14 @@ export class XRSystem {
    * @param camera the main camera (child of rig)
    * @param getPanels () => array of Panel objects that can be pointed at
    */
-  constructor(renderer, rig, camera, getPanels, getGrabbables = () => []) {
+  constructor(renderer, rig, camera, getPanels, getGrabbables = () => [], getMovables = () => []) {
     this.renderer = renderer;
     this.rig = rig;
     this.camera = camera;
     this.getPanels = getPanels;
     this.getGrabbables = getGrabbables;
+    this.getMovables = getMovables; // extra meshes that grip can move (userData.moveRoot = what moves)
+    this.placing = null; // Vector3 (world table-top point) while waiting to touch the real table
     this.raycaster = new THREE.Raycaster();
     this.session = null;
     this.snapReady = [true, true];
@@ -53,11 +55,12 @@ export class XRSystem {
       dot.visible = false;
       rig.add(dot);
       const grip = renderer.xr.getControllerGrip(i);
-      const state = { ctrl, grip, ray, dot, source: null, hit: null, panel: null, held: null, heldBy: null, near: null };
+      const state = { ctrl, grip, ray, dot, source: null, hit: null, panel: null, held: null, heldBy: null, near: null, moving: null };
       ctrl.addEventListener('connected', e => { state.source = e.data; ray.visible = e.data.targetRayMode !== 'screen'; });
-      ctrl.addEventListener('disconnected', () => { state.source = null; this.leave(i, state); this.drop(state); });
+      ctrl.addEventListener('disconnected', () => { state.source = null; state.moving = null; this.leave(i, state); this.drop(state); });
       ctrl.addEventListener('selectstart', () => {
         if (state.held) return; // the trigger belongs to the object in the hand (e.g. the drill)
+        if (this.placing && !state.hit) { this.placeAt(state); return; }
         if (state.hit) state.hit.panel.pointerDown(i, state.hit.uv);
         else if (state.near) this.take(state, 'select');
       });
@@ -65,8 +68,12 @@ export class XRSystem {
         if (state.panel) state.panel.pointerUp(i);
         if (state.heldBy === 'select') this.drop(state);
       });
-      ctrl.addEventListener('squeezestart', () => { if (state.near && !state.held) this.take(state, 'squeeze'); });
-      ctrl.addEventListener('squeezeend', () => { if (state.heldBy === 'squeeze') this.drop(state); });
+      ctrl.addEventListener('squeezestart', () => {
+        if (state.held) return;
+        if (state.near) this.take(state, 'squeeze');
+        else this.startMove(i, state);
+      });
+      ctrl.addEventListener('squeezeend', () => { if (state.heldBy === 'squeeze') this.drop(state); state.moving = null; });
       rig.add(ctrl);
       grip.add(cmf.createControllerModel(grip));
       rig.add(grip);
@@ -104,6 +111,69 @@ export class XRSystem {
   goHome() {
     this.rig.position.copy(this.home.position);
     this.rig.rotation.set(0, this.home.yaw, 0);
+  }
+
+  /** Grip while pointing at a menu or monitor: it sticks to the ray. Stick: up/down = farther/closer, left/right = size. */
+  startMove(i, state) {
+    const objs = [...this.getPanels().filter(p => p.mesh.visible).map(p => p.mesh), ...this.getMovables()];
+    this.raycaster.setFromXRController(state.ctrl);
+    const h = this.raycaster.intersectObjects(objs, false)[0];
+    if (!h) return;
+    const root = h.object.userData.moveRoot || h.object;
+    state.ctrl.updateMatrixWorld();
+    root.updateMatrixWorld();
+    const pos = new THREE.Vector3(), quat = new THREE.Quaternion(), sc = new THREE.Vector3();
+    root.matrixWorld.decompose(pos, quat, sc);
+    const m = new THREE.Matrix4().compose(pos, quat, new THREE.Vector3(1, 1, 1));
+    state.moving = { root, offset: state.ctrl.matrixWorld.clone().invert().multiply(m) };
+    this.leave(i, state);
+    this.pulse(state, 0.3, 30);
+  }
+
+  updateMoves(dt) {
+    const pos = new THREE.Vector3(), quat = new THREE.Quaternion(), sc = new THREE.Vector3();
+    for (const s of this.controllers) {
+      const mv = s.moving;
+      if (!mv || !s.source) continue;
+      const gp = s.source.gamepad;
+      if (gp && gp.axes.length >= 4) {
+        const ax = gp.axes[2], ay = gp.axes[3];
+        if (Math.abs(ay) > 0.2) {
+          const t = new THREE.Vector3().setFromMatrixPosition(mv.offset);
+          const d = t.length();
+          const nd = THREE.MathUtils.clamp(d + ay * 1.2 * dt, 0.15, 5);
+          if (d > 1e-3) mv.offset.setPosition(t.multiplyScalar(nd / d));
+        }
+        if (Math.abs(ax) > 0.2) {
+          const k = THREE.MathUtils.clamp(mv.root.scale.x * (1 + ax * 1.2 * dt), 0.4, 4);
+          mv.root.scale.setScalar(k);
+        }
+      }
+      s.ctrl.updateMatrixWorld();
+      const w = s.ctrl.matrixWorld.clone().multiply(mv.offset);
+      if (mv.root.parent) { mv.root.parent.updateMatrixWorld(); w.premultiply(mv.root.parent.matrixWorld.clone().invert()); }
+      w.decompose(pos, quat, sc);
+      mv.root.position.copy(pos);
+      mv.root.quaternion.copy(quat);
+    }
+  }
+
+  /** MR: wait for a trigger press with the controller resting on the real table top. */
+  startPlacing(tableTop) { this.placing = tableTop.clone(); }
+
+  placeAt(state) {
+    const target = this.placing;
+    this.placing = null;
+    const p = state.grip.position.clone(); // reference space (rig local)
+    // keep the user facing across the table, as at the start
+    const f = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
+    const yaw = this.home.yaw - Math.atan2(-f.x, -f.z);
+    p.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    this.rig.rotation.set(0, yaw, 0);
+    this.rig.position.copy(target).sub(p);
+    this.setHome(this.rig.position, yaw);
+    this.pulse(state, 0.8, 120);
+    if (this.onPlaced) this.onPlaced();
   }
 
   leave(i, state) {
@@ -192,7 +262,7 @@ export class XRSystem {
     this.controllers.forEach((s, i) => {
       if (!s.source) return;
       s.ray.visible = !s.held && s.source.targetRayMode !== 'screen';
-      if (s.held) { if (s.panel) this.leave(i, s); return; }
+      if (s.held || s.moving) { if (s.panel) this.leave(i, s); return; }
       this.raycaster.setFromXRController(s.ctrl);
       const hits = this.raycaster.intersectObjects(meshes, false);
       const h = hits[0];
@@ -211,13 +281,14 @@ export class XRSystem {
         s.ray.scale.z = 1.5;
       }
     });
-    this.locomotion(dt);
+    this.updateMoves(dt);
+    if (this.mode !== 'immersive-ar') this.locomotion(dt); // MR: walk for real, keep the patient on the real table
   }
 
   locomotion(dt) {
     for (const s of this.controllers) {
       const src = s.source;
-      if (!src || !src.gamepad || src.gamepad.axes.length < 4) continue;
+      if (!src || !src.gamepad || src.gamepad.axes.length < 4 || s.moving) continue;
       const ax = src.gamepad.axes[2], ay = src.gamepad.axes[3];
       if (src.handedness === 'left') {
         if (Math.abs(ax) + Math.abs(ay) < 0.15) continue;
