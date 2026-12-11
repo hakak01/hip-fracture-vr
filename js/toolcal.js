@@ -138,6 +138,14 @@ export class ToolCal {
     this.tool.quaternion.setFromEuler(new THREE.Euler(pr.rot[0] * DEG, pr.rot[1] * DEG, pr.rot[2] * DEG, 'YXZ'));
   }
 
+  /** held tool matched to the real one: grip-frame matrix (tip at origin, +z to handle) and length (m); null if not this hand */
+  heldMatrix(id, state) {
+    const pr = this.p[id];
+    if (!pr || !state || !state.source || state.source.handedness !== pr.hand) return null;
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(pr.rot[0] * DEG, pr.rot[1] * DEG, pr.rot[2] * DEG, 'YXZ'));
+    return { m: new THREE.Matrix4().compose(new THREE.Vector3().fromArray(pr.tip).multiplyScalar(0.001), q, new THREE.Vector3(1, 1, 1)), len: pr.len / 1000 };
+  }
+
   handState() { return this.xr.controllers.find(s => s.source && s.source.handedness === this.prof.hand) || null; }
   otherState() { return this.xr.controllers.find(s => s.source && s.source.handedness && s.source.handedness !== this.prof.hand) || null; }
 

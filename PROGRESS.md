@@ -26,9 +26,10 @@
 - Dec 2026: simple guided CALIBRATE button tried, then removed at user's request (git revert). Tool calib panel is back to the full button set.
 - Dec 2026: Fine-tune easier (step C): coloured arrows at tool tip (red X, green Y, blue Z; bright = active, stick up = along it), white ring = active turn axis; plain words on panel (sideways, up/down, back/forward; tilt, swing, twist).
 - Dec 2026: Fine-tune step B: in Fine-tune tool, other hand holds trigger (not on menu) = drag yellow tool, wrist twist turns it; let go = saved. Sticks still for the last mm. Fine-tune tool now thick bright see-through tube + 5 mm tip ball (was too hard to see).
+- Dec 2026: Held tools follow calibration: PFN entry wire (tray) uses PFN-wire profile (awl profile if Awl selected); DHS drill's loaded wire uses DHS profile. Tip, angle and length match the real tool when held in the calibrated hand (T-handle hidden). Other hand = old behaviour. Curved awl shown straight.
 
 ## Current task
-Quest: test fine-tune drag (other hand trigger) + arrows/ring. Maybe later: half-speed drag for precision.
+Quest: check held entry wire / DHS drill wire sit on the real tool. Test fine-tune drag (other hand trigger) + arrows/ring. Maybe later: half-speed drag for precision.
 Test Tool calib on Quest (MR): Pivot, Axis, Wobble, Touch test. "Calibrate rod" button kept.
 Block calibration (PFN practice block 13.5×8.5×14 cm, 3 top corners) still to do.
 

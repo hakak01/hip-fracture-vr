@@ -21,8 +21,9 @@ function makeTool(kind) {
     const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.09, 16), grip2);
     bar.rotation.z = Math.PI / 2;
     g.add(bar);
-    g.add(cyl(0.0016, 0.29, steel, -0.01));
-    return { kind, group: g, tip: new THREE.Vector3(0, 0, -0.30), radius: 0, grip: grip2, held: false, placed: false };
+    const rod = cyl(0.0016, 0.29, steel, -0.01);
+    g.add(rod);
+    return { kind, group: g, tip: new THREE.Vector3(0, 0, -0.30), radius: 0, grip: grip2, held: false, placed: false, bar, rod, len: 0.29 };
   }
   if (kind === 'schanz') {
     // Schanz pin with a blue T-handle (handle across x, pin along -z)
@@ -107,6 +108,16 @@ export class Tools {
     it.group.matrixAutoUpdate = true;
     it.group.position.copy(it.home.pos);
     it.group.quaternion.copy(it.home.quat);
+    this.setLen(it, null);
+  }
+
+  /** calibrated length (m) of a straight tool from its tip; no T-handle (the real tool is in the hand). null = default */
+  setLen(it, len) {
+    if (!it.rod) return;
+    it.bar.visible = !len;
+    it.len = len || 0.29;
+    it.rod.scale.y = it.len / 0.29;
+    it.rod.position.z = it.tip.z + it.len / 2;
   }
 
   /** grabbable descriptions for the VR system */
@@ -124,7 +135,14 @@ export class Tools {
         }
         it.held = true;
       },
-      move: pose => { it.group.position.copy(pose.pos); it.group.quaternion.copy(pose.quat); },
+      move: (pose, s) => {
+        const c = this.calib && this.calib(it, s); // calibrated real tool in this hand: tip, angle and length match it
+        if (!c) { it.group.position.copy(pose.pos); it.group.quaternion.copy(pose.quat); return; }
+        new THREE.Matrix4().compose(pose.pos, pose.quat, new THREE.Vector3(1, 1, 1)).multiply(c.m)
+          .multiply(new THREE.Matrix4().makeTranslation(-it.tip.x, -it.tip.y, -it.tip.z))
+          .decompose(it.group.position, it.group.quaternion, it.group.scale);
+        this.setLen(it, c.len);
+      },
       release: () => {
         if (it === this.schanz && this.onPinDrop && this.onPinDrop(it)) { it.held = false; return; }
         if (it === this.entry && this.onEntryDrop && this.onEntryDrop(it)) { it.held = false; return; }

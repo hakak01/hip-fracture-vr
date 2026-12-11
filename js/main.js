@@ -458,15 +458,23 @@ function makeGrabbables() {
     move: (pose, s) => {
       if (!drill.snapped) {
         // free in the hand: hold it by the handle
-        dhs.drill.quaternion.copy(pose.quat);
-        dhs.drill.position.copy(pose.pos).sub(dhs.drillGrip.clone().applyQuaternion(pose.quat));
+        const c = toolcal.heldMatrix('dhs', s); // calibrated real wire: loaded wire on it, its length
+        const L = c ? c.len : WIRE_LEN / 1000;
+        if (c) new THREE.Matrix4().compose(pose.pos, pose.quat, new THREE.Vector3(1, 1, 1)).multiply(c.m)
+          .multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.065 + L)).decompose(dhs.drill.position, dhs.drill.quaternion, dhs.drill.scale);
+        else {
+          dhs.drill.quaternion.copy(pose.quat);
+          dhs.drill.position.copy(pose.pos).sub(dhs.drillGrip.clone().applyQuaternion(pose.quat));
+        }
+        dhs.drillWire.scale.y = L * 1000 / WIRE_LEN;
+        dhs.drillWire.position.z = -0.065 - L / 2;
         dhs.drill.updateMatrixWorld();
         if (!dhs.guide.placed) return;
         const axis = wireAxisWorld();
         let target, chuck = dhs.drill.localToWorld(new THREE.Vector3(0, 0, -0.065));
         if (!dhs.wire.inGuide) {
           // loaded wire: its tip into the guide sleeve
-          const tipW = dhs.drill.localToWorld(new THREE.Vector3(0, 0, -0.065 - WIRE_LEN / 1000));
+          const tipW = dhs.drill.localToWorld(new THREE.Vector3(0, 0, -0.065 - L));
           target = axis.entry; chuck = tipW;
         } else {
           target = axis.tail; // pick up the wire left in the guide
@@ -585,6 +593,8 @@ async function start() {
   tools = new Tools();
   scene.add(tools.root);
   // Schanz pin dropped near the front of the hip goes into the femoral neck
+  // awl / PFN wire held in the calibrated hand sits on the real tool
+  tools.calib = (it, s) => it === tools.entry && toolcal ? toolcal.heldMatrix(toolcal.id === 'awl' ? 'awl' : 'pfn', s) : null;
   tools.onPinDrop = it => {
     if (!fracView) return false;
     it.group.updateMatrixWorld();

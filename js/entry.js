@@ -110,7 +110,7 @@ export class EntryWire {
     const g = it.group;
     g.updateMatrixWorld();
     const a = this.patient.toLocal(it.tip.clone().applyMatrix4(g.matrixWorld));
-    const b = this.patient.toLocal(new THREE.Vector3(0, 0, -0.01).applyMatrix4(g.matrixWorld));
+    const b = this.patient.toLocal(new THREE.Vector3(0, 0, it.tip.z + it.len).applyMatrix4(g.matrixWorld));
     out.cyl.push({ a, b, r: 1.6, mu: 0.9 });
   }
 }
