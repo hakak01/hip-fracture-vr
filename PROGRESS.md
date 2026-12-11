@@ -28,7 +28,10 @@
 - Dec 2026: Fine-tune step B: in Fine-tune tool, other hand holds trigger (not on menu) = drag yellow tool, wrist twist turns it; let go = saved. Sticks still for the last mm. Fine-tune tool now thick bright see-through tube + 5 mm tip ball (was too hard to see).
 - Dec 2026: Held tools follow calibration (tip, angle, length) in the calibrated hand: PFN entry wire = PFN-wire profile, DHS drill wire = DHS profile. New magenta awl on tray (far end) = awl profile, straight or curved, any hand. Held calibrated wire/awl are magenta (to compare with real rod).
 
+- Dec 2026: Block calibration (Tool calib panel, new row): "Calibrate block" → touch tool tip on top corners A (head end outer), B (head end inner), C (foot end outer), trigger each. Femur moves into the 13.5×8.5×14 cm block: shaft along long side, front up, GT tip at middle of head-end face. Shows width/length/corner error, cyan box outline. "Block ON/OFF", "Reset block". MR only, this session only (not saved). Bone nudge works on top.
+
 ## Current task
+Quest: test block calibration (numbers within ~5 mm / 3°?). Is GT tip in the right place on the block?
 Quest: check held awl / entry wire / DHS drill wire sit on the real tool. Test fine-tune drag (other hand trigger) + arrows/ring. Maybe later: half-speed drag for precision.
 Test Tool calib on Quest (MR): Pivot, Axis, Wobble, Touch test. "Calibrate rod" button kept.
 Block calibration (PFN practice block 13.5×8.5×14 cm, 3 top corners) still to do.

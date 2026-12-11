@@ -14,6 +14,8 @@ const DEFAULTS = {
   pfn: { name: 'PFN 3.2 mm wire', tip: [0, 0, -250], rot: [0, 0, 0], len: 250, dia: 3.2, hand: 'right' },
   dhs: { name: 'DHS guide wire', tip: [0, 0, -250], rot: [0, 0, 0], len: 250, dia: 2.5, hand: 'right' },
 };
+const BLOCK = { w: 135, h: 85, l: 140 }; // PFN practice block (mm): width, depth (height), length
+const CORNER = ['A: head end, outer top corner', 'B: head end, inner top corner', 'C: foot end, outer top corner'];
 const TOUCH = ['greater trochanter tip', 'piriformis fossa', 'lesser trochanter', 'lateral cortex at DHS level'];
 const T_AX = ['X', 'Y', 'Z', 'curve X', 'curve Y'];
 const R_AX = ['pitch', 'yaw', 'roll'];
@@ -52,6 +54,13 @@ export class ToolCal {
     this.tool.visible = false;
     this.build();
     this.makeGuide();
+    this.blk = null;       // block corners A, B, C in rig space (this MR session only)
+    this.blkOn = true;
+    this.box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(BLOCK.w / 1000, BLOCK.h / 1000, BLOCK.l / 1000)),
+      new THREE.LineBasicMaterial({ color: 0x40ffd0, depthTest: false, transparent: true, opacity: 0.9 }));
+    this.box.renderOrder = 9;
+    this.box.visible = false;
+    scene.add(this.box);
 
     this.panel = this.makePanel();
     this.panel.mesh.visible = false;
@@ -225,7 +234,7 @@ export class ToolCal {
     const sel = i => (this.mode === 'tool' && this.tAx === i ? '▶' : '');
     const rsel = i => (this.mode === 'tool' && this.rAx === i ? '▶' : '');
     return new Panel({
-      width: 0.6, height: 0.76, title: 'Tool calibration',
+      width: 0.6, height: 0.82, title: 'Tool calibration',
       items: [
         btn(20, 56, 180, 'Awl', () => this.setTool('awl'), () => this.id === 'awl'),
         btn(210, 56, 180, 'PFN wire', () => this.setTool('pfn'), () => this.id === 'pfn'),
@@ -250,16 +259,19 @@ export class ToolCal {
         btn(20, 416, 180, () => (this.readout ? 'Readout ON' : 'Readout OFF'), () => { this.readout = !this.readout; save('toolcal.readout', this.readout); }, () => this.readout, 21),
         btn(210, 416, 180, 'Reset bone', () => this.resetBone(), null, 21),
         btn(400, 416, 180, 'Close & save', () => this.close(), null, 21),
-        lab(478, () => `${sel(0)}X ${f1(this.prof.tip[0])}  ${sel(1)}Y ${f1(this.prof.tip[1])}  ${sel(2)}Z ${f1(this.prof.tip[2])} mm` +
+        btn(20, 476, 180, 'Calibrate block', () => this.arm('block'), () => this.isTask('block'), 20),
+        btn(210, 476, 180, () => (this.blkOn ? 'Block ON' : 'Block OFF'), () => { this.blkOn = !this.blkOn; this.boneKey = ''; }, () => !!this.blk && this.blkOn, 21),
+        btn(400, 476, 180, 'Reset block', () => { this.blk = null; this.boneKey = ''; this.say('Block reset: patient back on table'); }, null, 21),
+        lab(538, () => `${sel(0)}X ${f1(this.prof.tip[0])}  ${sel(1)}Y ${f1(this.prof.tip[1])}  ${sel(2)}Z ${f1(this.prof.tip[2])} mm` +
           (this.prof.curved ? `   ${sel(3)}cX ${f1(this.prof.curve[0])} ${sel(4)}cY ${f1(this.prof.curve[1])}` : ''), '#ffe08a', 20),
-        lab(510, () => `${rsel(0)}pitch ${f1(this.prof.rot[0])}°  ${rsel(1)}yaw ${f1(this.prof.rot[1])}°  ${rsel(2)}roll ${f1(this.prof.rot[2])}°`, '#ffe08a', 20),
-        lab(542, () => `Bone: ${this.bone.t.map(f1).join(' / ')} mm · ${this.bone.r.map(f1).join(' / ')}°` +
+        lab(570, () => `${rsel(0)}pitch ${f1(this.prof.rot[0])}°  ${rsel(1)}yaw ${f1(this.prof.rot[1])}°  ${rsel(2)}roll ${f1(this.prof.rot[2])}°`, '#ffe08a', 20),
+        lab(602, () => `Bone: ${this.bone.t.map(f1).join(' / ')} mm · ${this.bone.r.map(f1).join(' / ')}°` +
           (this.mode === 'bone' ? `  [move ${B_T[this.tAx % 3]}, turn ${R_AX[this.rAx]}]` : '')),
-        lab(578, () => this.msg, '#9fe3b0', 19),
-        lab(612, () => this.msg2, '#c8d8dc', 18),
-        lab(644, () => this.live[0] + '  ' + this.live[1]),
-        lab(674, () => this.live[2] + '  ' + this.live[3]),
-        lab(706, 'Trigger (tool hand, not on menu) = start/record. Grip menu = move it.', '#7f959c', 15),
+        lab(638, () => this.msg, '#9fe3b0', 19),
+        lab(672, () => this.msg2, '#c8d8dc', 18),
+        lab(704, () => this.live[0] + '  ' + this.live[1]),
+        lab(734, () => this.live[2] + '  ' + this.live[3]),
+        lab(766, 'Trigger (tool hand, not on menu) = start/record. Grip menu = move it.', '#7f959c', 15),
       ],
     });
   }
@@ -278,6 +290,7 @@ export class ToolCal {
       touch: `Touch the ${TOUCH[0]} on the prop, press trigger.`,
       angle: 'Lay the tool along the straight edge (tip away from corner), press trigger.',
       wobble: 'Put the tool in a tube, press trigger, spin it for 5 s.',
+      block: `Block: touch corner ${CORNER[0]}, press trigger.`,
     }[kind], '');
   }
 
@@ -289,6 +302,7 @@ export class ToolCal {
     const w = this.world();
     if (k.kind === 'touch') { if (w) this.touch(w); return true; }
     if (k.kind === 'angle') { if (w) this.angle(w); return true; }
+    if (k.kind === 'block') { if (w) this.blockPoint(w, state); return true; }
     if (!k.armed) return true;
     k.armed = false; k.t = 0; k.samples = [];
     this.xr.pulse(state, 0.5, 60);
@@ -461,24 +475,68 @@ export class ToolCal {
     this.panel.draw();
   }
 
+  // ---------- block calibration (PFN practice block stands in for the proximal femur) ----------
+  blockPoint(w, state) {
+    const k = this.task;
+    k.res.push(this.xr.rig.worldToLocal(w.tip.clone()));
+    this.xr.pulse(state, 0.5, 60);
+    if (k.res.length < 3) { this.say(`Corner ${k.res.length} saved. Now touch ${CORNER[k.res.length]}, press trigger.`); return; }
+    this.task = null;
+    this.blk = k.res; this.blkOn = true; this.boneKey = '';
+    const [A, B, C] = k.res, ab = A.distanceTo(B) * 1000, ac = A.distanceTo(C) * 1000;
+    const ang = B.clone().sub(A).angleTo(C.clone().sub(A)) / DEG;
+    const bad = Math.abs(ab - BLOCK.w) > 10 || Math.abs(ac - BLOCK.l) > 10 || Math.abs(ang - 90) > 6;
+    this.say(bad ? 'Block saved, but check: big error. Redo?' : 'Block calibrated. Femur is now in the block.',
+      `Width ${f1(ab)} (${BLOCK.w}) · length ${f1(ac)} (${BLOCK.l}) mm · corner ${f1(ang)}° (90)`);
+  }
+
+  /** block frame in world: x across, y up (top normal), z head end -> foot end; G = GT tip spot */
+  blockFrame() {
+    const R = this.xr.rig; R.updateMatrixWorld(true);
+    const [A, B, C] = this.blk.map(p => R.localToWorld(p.clone()));
+    const n = B.clone().sub(A).cross(C.clone().sub(A)).normalize();
+    if (n.y < 0) n.negate();
+    const z = C.clone().sub(A); z.addScaledVector(n, -z.dot(n)).normalize();
+    const x = n.clone().cross(z), mid = A.clone().add(B).multiplyScalar(0.5);
+    const G = mid.clone().addScaledVector(n, -BLOCK.h / 2000);           // middle of the head-end face
+    const ctr = G.clone().addScaledVector(z, BLOCK.l / 2000);
+    return { M: new THREE.Matrix4().makeBasis(x, n, z), G, ctr };
+  }
+
   /** bone nudge (MR only): move/turn the whole patient about the operated hip centre */
   applyBone(on) {
-    const key = on ? `${this.patient.side}|${this.bone.t}|${this.bone.r}` : 'off';
+    const blk = on && this.blk && this.blkOn && this.entry;
+    const key = on ? `${this.patient.side}|${this.bone.t}|${this.bone.r}|${blk ? this.xr.rig.matrixWorld.elements.map(v => v.toFixed(4)) : ''}` : 'off';
+    this.box.visible = !!blk;
     if (key === this.boneKey) return;
     this.boneKey = key;
     const P = this.patient, r = P.root;
     r.position.copy(this.base); r.quaternion.identity(); r.updateMatrixWorld(true);
     if (!on) return;
+    if (blk) {   // shaft along the block, anterior up, GT tip in the middle of the head-end face
+      const F = this.blockFrame();
+      const s = this.sim.shaft.clone(); if (s.z < 0) s.negate();
+      const zc = P.dirToWorld(s), yc = P.dirToWorld(new THREE.Vector3(0, 1, 0));
+      yc.addScaledVector(zc, -yc.dot(zc)).normalize();
+      const Mc = new THREE.Matrix4().makeBasis(yc.clone().cross(zc), yc, zc);
+      const q0 = new THREE.Quaternion().setFromRotationMatrix(F.M.clone().multiply(Mc.transpose()));
+      const g0 = P.toWorld(this.entry.gt);
+      r.position.copy(F.G).sub(g0.sub(this.base).applyQuaternion(q0));
+      r.quaternion.copy(q0);
+      r.updateMatrixWorld(true);
+      this.box.position.copy(F.ctr); this.box.quaternion.setFromRotationMatrix(F.M);
+    }
+    const base = r.position.clone(), q1 = r.quaternion.clone();
     const ax = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(e => P.dirToWorld(new THREE.Vector3(...e)));
     const h = P.toWorld(this.sim.H), q = new THREE.Quaternion();
     ax.forEach((a, i) => q.premultiply(new THREE.Quaternion().setFromAxisAngle(a, this.bone.r[i] * DEG)));
-    r.position.copy(this.base).sub(h).applyQuaternion(q).add(h);
+    r.position.copy(base).sub(h).applyQuaternion(q).add(h);
     ax.forEach((a, i) => r.position.addScaledVector(a, this.bone.t[i] * 0.001));
-    r.quaternion.copy(q);
+    r.quaternion.copy(q).multiply(q1);
     r.updateMatrixWorld(true);
   }
 
-  onEnd() { this.close(); this.applyBone(false); this.tool.removeFromParent(); this.guide.removeFromParent(); this.ro.mesh.removeFromParent(); }
+  onEnd() { this.close(); this.applyBone(false); this.box.visible = false; this.tool.removeFromParent(); this.guide.removeFromParent(); this.ro.mesh.removeFromParent(); }
 
   // ---------- live readout ----------
   measure() {
