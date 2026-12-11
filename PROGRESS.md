@@ -29,12 +29,13 @@
 - Dec 2026: Held tools follow calibration (tip, angle, length) in the calibrated hand: PFN entry wire = PFN-wire profile, DHS drill wire = DHS profile. New magenta awl on tray (far end) = awl profile, straight or curved, any hand. Held calibrated wire/awl are magenta (to compare with real rod).
 
 - Dec 2026: Block calibration (Tool calib panel, new row): "Calibrate block" → touch tool tip on top corners A (head end outer), B (head end inner), C (foot end outer), trigger each. Femur moves into the 13.5×8.5×14 cm block: shaft along long side, front up, GT tip at middle of head-end face. Shows width/length/corner error, cyan box outline. "Block ON/OFF", "Reset block". MR only, this session only (not saved). Bone nudge works on top.
+- Dec 2026: Block fix: patient no longer moves into the block (sank into table, X-ray missed hip). Now the real room is re-aligned instead: patient, table and C-arm stay together, real block lines up with the virtual femur. Block OFF / Reset = back to table placement.
 
 ## Current task
+Quest: retest block calibration: patient stays on table? Box on femur at GT? AP/lateral X-ray show hip?
 Quest: test block calibration (numbers within ~5 mm / 3°?). Is GT tip in the right place on the block?
 Quest: check held awl / entry wire / DHS drill wire sit on the real tool. Test fine-tune drag (other hand trigger) + arrows/ring. Maybe later: half-speed drag for precision.
 Test Tool calib on Quest (MR): Pivot, Axis, Wobble, Touch test. "Calibrate rod" button kept.
-Block calibration (PFN practice block 13.5×8.5×14 cm, 3 top corners) still to do.
 
 ## Known bugs
 - Muscle settings only partly retuned for the new CT.

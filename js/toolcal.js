@@ -261,7 +261,7 @@ export class ToolCal {
         btn(400, 416, 180, 'Close & save', () => this.close(), null, 21),
         btn(20, 476, 180, 'Calibrate block', () => this.arm('block'), () => this.isTask('block'), 20),
         btn(210, 476, 180, () => (this.blkOn ? 'Block ON' : 'Block OFF'), () => { this.blkOn = !this.blkOn; this.boneKey = ''; }, () => !!this.blk && this.blkOn, 21),
-        btn(400, 476, 180, 'Reset block', () => { this.blk = null; this.boneKey = ''; this.say('Block reset: patient back on table'); }, null, 21),
+        btn(400, 476, 180, 'Reset block', () => { this.blk = null; this.boneKey = ''; this.say('Block reset: room back to table placement'); }, null, 21),
         lab(538, () => `${sel(0)}X ${f1(this.prof.tip[0])}  ${sel(1)}Y ${f1(this.prof.tip[1])}  ${sel(2)}Z ${f1(this.prof.tip[2])} mm` +
           (this.prof.curved ? `   ${sel(3)}cX ${f1(this.prof.curve[0])} ${sel(4)}cY ${f1(this.prof.curve[1])}` : ''), '#ffe08a', 20),
         lab(570, () => `${rsel(0)}pitch ${f1(this.prof.rot[0])}°  ${rsel(1)}yaw ${f1(this.prof.rot[1])}°  ${rsel(2)}roll ${f1(this.prof.rot[2])}°`, '#ffe08a', 20),
@@ -490,10 +490,10 @@ export class ToolCal {
       `Width ${f1(ab)} (${BLOCK.w}) · length ${f1(ac)} (${BLOCK.l}) mm · corner ${f1(ang)}° (90)`);
   }
 
-  /** block frame in world: x across, y up (top normal), z head end -> foot end; G = GT tip spot */
-  blockFrame() {
+  /** block frame: x across, y up (top normal), z head end -> foot end; G = GT tip spot. Rig space if local, else world. */
+  blockFrame(local) {
     const R = this.xr.rig; R.updateMatrixWorld(true);
-    const [A, B, C] = this.blk.map(p => R.localToWorld(p.clone()));
+    const [A, B, C] = local ? this.blk.map(p => p.clone()) : this.blk.map(p => R.localToWorld(p.clone()));
     const n = B.clone().sub(A).cross(C.clone().sub(A)).normalize();
     if (n.y < 0) n.negate();
     const z = C.clone().sub(A); z.addScaledVector(n, -z.dot(n)).normalize();
@@ -506,25 +506,28 @@ export class ToolCal {
   /** bone nudge (MR only): move/turn the whole patient about the operated hip centre */
   applyBone(on) {
     const blk = on && this.blk && this.blkOn && this.entry;
-    const key = on ? `${this.patient.side}|${this.bone.t}|${this.bone.r}|${blk ? this.xr.rig.matrixWorld.elements.map(v => v.toFixed(4)) : ''}` : 'off';
+    const key = on ? `${this.patient.side}|${this.bone.t}|${this.bone.r}|${blk ? this.blk[0].x : ''}` : 'off';
     this.box.visible = !!blk;
     if (key === this.boneKey) return;
     this.boneKey = key;
     const P = this.patient, r = P.root;
     r.position.copy(this.base); r.quaternion.identity(); r.updateMatrixWorld(true);
+    if (!blk && this.rigMoved) { this.rigMoved = false; this.xr.goHome(); }
     if (!on) return;
-    if (blk) {   // shaft along the block, anterior up, GT tip in the middle of the head-end face
-      const F = this.blockFrame();
+    if (blk) {   // patient stays on the table; move the real world (rig) so the real block sits on the femur
+      const F = this.blockFrame(true);                                   // block in rig (real room) space
       const s = this.sim.shaft.clone(); if (s.z < 0) s.negate();
       const zc = P.dirToWorld(s), yc = P.dirToWorld(new THREE.Vector3(0, 1, 0));
       yc.addScaledVector(zc, -yc.dot(zc)).normalize();
       const Mc = new THREE.Matrix4().makeBasis(yc.clone().cross(zc), yc, zc);
-      const q0 = new THREE.Quaternion().setFromRotationMatrix(F.M.clone().multiply(Mc.transpose()));
-      const g0 = P.toWorld(this.entry.gt);
-      r.position.copy(F.G).sub(g0.sub(this.base).applyQuaternion(q0));
-      r.quaternion.copy(q0);
-      r.updateMatrixWorld(true);
-      this.box.position.copy(F.ctr); this.box.quaternion.setFromRotationMatrix(F.M);
+      const q = new THREE.Quaternion().setFromRotationMatrix(Mc.multiply(F.M.clone().transpose()));
+      const R = this.xr.rig;
+      R.quaternion.copy(q);
+      R.position.copy(P.toWorld(this.entry.gt)).sub(F.G.clone().applyQuaternion(q));
+      R.updateMatrixWorld(true);
+      const W = this.blockFrame();
+      this.box.position.copy(W.ctr); this.box.quaternion.setFromRotationMatrix(W.M);
+      this.rigMoved = true;
     }
     const base = r.position.clone(), q1 = r.quaternion.clone();
     const ax = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(e => P.dirToWorld(new THREE.Vector3(...e)));
