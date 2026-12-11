@@ -60,6 +60,8 @@ export class FractureView {
       { a: tip.clone().addScaledVector(dir, len - 29), b: tip.clone().addScaledVector(dir, len + 5), r: 9 },
     ];
     this.pin = g;
+    g.visible = false; // the pin starts on the instrument tray
+    this.pinEntry = tip.clone().addScaledVector(dir, 60); // about where it crosses the skin
   }
 
   buildBoot() {

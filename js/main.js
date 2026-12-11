@@ -113,7 +113,7 @@ function projectionLocal() {
 /** steel objects in the beam, in the patient frame (mm) */
 function collectMetal() {
   const out = { cyl: [], box: [] };
-  for (const m of fracView.pinMetal) {
+  if (fracView.pin.visible) for (const m of fracView.pinMetal) {
     out.cyl.push({ a: m.a.clone().applyMatrix4(fracView.mP), b: m.b.clone().applyMatrix4(fracView.mP), r: m.r, mu: 0.9 });
   }
   dhs.metal(out);
@@ -241,6 +241,12 @@ app.releaseAll = () => {
 
 app.freeLeg = () => { sim.releaseFoot(); reducer.ref = null; refresh(); };
 app.freePin = () => { sim.releasePin(); reducer.ref = null; refresh(); };
+app.insertPin = () => { fracView.pin.visible = true; tools.showSchanz(false); refresh(); };
+app.removePin = () => {
+  if (!fracView.pin.visible) { hud.toast('The Schanz pin is on the tray. Grab it and drop it at the front of the hip.'); return; }
+  reducer.anim = null; reducer.releaseAll(); hud.resetSliders();
+  sim.releasePin(); reducer.ref = null; fracView.pin.visible = false; tools.showSchanz(true); refresh();
+};
 
 app.autoReduce = kind => {
   if (sim.pinned) { hud.toast('The guidewire is holding the fracture. Remove the wire first.'); return; }
@@ -326,8 +332,9 @@ function makeReductionPanel() {
     width: 0.56, height: 0.76, title: 'Reduction & DHS',
     items: [
       line(48, 'Grip: boot = foot · blue T-handle = pin · tray = tools', '#9fb3ba', 18),
-      { type: 'button', x: 20, y: 78, w: 255, h: 54, label: 'Free leg', size: 26, onPress: () => app.freeLeg(), active: () => sim.footHold.active },
-      { type: 'button', x: 285, y: 78, w: 255, h: 54, label: 'Free pin', size: 26, onPress: () => app.freePin(), active: () => sim.pinHold.active },
+      { type: 'button', x: 20, y: 78, w: 168, h: 54, label: 'Free leg', size: 24, onPress: () => app.freeLeg(), active: () => sim.footHold.active },
+      { type: 'button', x: 196, y: 78, w: 168, h: 54, label: 'Free pin', size: 24, onPress: () => app.freePin(), active: () => sim.pinHold.active },
+      { type: 'button', x: 372, y: 78, w: 168, h: 54, label: 'Remove pin', size: 24, onPress: () => app.removePin() },
       line(138, 'Auto-reduce', '#9fb3ba', 20),
       ...auto.map(([id, label], i) => ({ type: 'button', x: 20 + i * 132, y: 162, w: 124, h: 52, label, size: 25,
         onPress: () => app.autoReduce(id), active: () => !!reducer.anim && reducer.anim.kind === id })),
@@ -377,7 +384,7 @@ function makeGrabbables() {
   };
   const pin = {
     id: 'pin', radius: 0.1,
-    worldPos: out => fracView.worldPoint('P', fracView.pinHandle, out),
+    worldPos: out => fracView.pin.visible ? fracView.worldPoint('P', fracView.pinHandle, out) : out.set(1e3, 1e3, 1e3),
     grab: pose => {
       reducer.anim = null; reducer.ref = null; hud.resetSliders();
       const c = poseLocal(pose);
@@ -561,6 +568,16 @@ async function start() {
   fracView = new FractureView(patient, sim);
   tools = new Tools();
   scene.add(tools.root);
+  // Schanz pin dropped near the front of the hip goes into the femoral neck
+  tools.onPinDrop = it => {
+    if (!fracView) return false;
+    it.group.updateMatrixWorld();
+    const tip = it.tip.clone().applyMatrix4(it.group.matrixWorld);
+    const entry = fracView.worldPoint('P', fracView.pinEntry);
+    if (tip.distanceTo(entry) > 0.15) return false;
+    app.insertPin();
+    return true;
+  };
   dhs = new DHS({ sim, fracView, patient, volume: assets.volume, meta: assets.meta, sounds });
   tools.root.add(dhs.drill, dhs.guideFree);
   hud.setProgress(0.96, 'Letting the muscles displace the fracture…');
@@ -592,7 +609,7 @@ async function start() {
     rig.rotation.set(0, 0, 0);
     controlPanel.mesh.visible = false;
     reductionPanel.mesh.visible = false;
-    for (const it of tools.items) if (it.held) tools.goHome(it);
+    for (const it of [...tools.items, tools.schanz]) if (it.held) tools.goHome(it);
     hud.setVisible(true);
     controls.enabled = true;
     if (savedCam) {
@@ -640,6 +657,7 @@ async function start() {
     if (carm.version !== laserV && laserT <= 0) { laserV = carm.version; carm.updateLaser(laserTargets()); }
     // physics
     sim.tools = tools.tips(patient);
+    if (sim.pinHold.active && !fracView.pin.visible) app.insertPin(); // sliders / Auto-reduce put the pin in
     reducer.update(dt);
     sim.update(dt);
     fracView.update();
