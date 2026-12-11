@@ -45,6 +45,7 @@
       <button class="tab" data-tab="reduce">Reduce</button>
       <button class="tab" data-tab="auto">Auto</button>
       <button class="tab" data-tab="wire">Wire</button>
+      <button class="tab" data-tab="pfn">PFN</button>
       <button class="tab" data-tab="view">View</button>
       <button id="btn-vr" class="vr" hidden>Enter VR</button>
       <button id="btn-mr" class="vr" hidden>Enter MR</button>
@@ -92,6 +93,14 @@
       <div class="row"><span class="readout" id="wire-status"></span></div>
       <div id="score-box" class="score" hidden></div>
     </div>
+    <div class="pane" data-pane="pfn" hidden>
+      <div class="row">
+        <span class="lbl">PFN entry wire</span>
+        <button id="btn-unentry">Remove entry wire</button>
+        <span class="readout">Move a slider to insert it at the trochanter tip. VR: orange handle on the tray.</span>
+      </div>
+      <div id="entry-sliders" class="sliders"></div>
+    </div>
     <div class="pane" data-pane="view" hidden>
       <div class="row">
         <span class="lbl">Skin</span>
@@ -130,6 +139,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=petct2"></script>
+  <script type="module" src="js/main.js?v=pfn1"></script>
 </body>
 </html>

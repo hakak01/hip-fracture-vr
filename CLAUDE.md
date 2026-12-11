@@ -46,6 +46,7 @@ the femoral head centres. Data is a right hip; left is shown by mirroring.
 - `js/tools.js` — VR instruments (Schanz pin, ball spike, lever).
 - `js/tuning.js` — hidden tuning panel.
 - `js/dhs.js` — angle guide, guidewire, drill.
+- `js/entry.js` — PFN entry wire (tray, stays in bone, X-ray, PFN-tab sliders).
 - `js/score.js` — TAD and Cleveland scoring.
 - `js/audio.js` — sounds.
 - `lateral-viewer/` — separate lateral malreduction viewer (own js/, assets/, tools/).

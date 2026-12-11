@@ -18,12 +18,14 @@
 
 - Dec 2026: "Place on table" now also turns the patient: feet point where the controller tip points.
 
+- Dec 2026: PFN step 1: orange-handle 3.2 mm entry wire on tray (6th slot). VR: drop tip within 10 cm of greater trochanter tip → stays in bone, moves with head fragment, shows on X-ray; grab again to move. Browser: PFN tab sliders (ML/AP shift, tilts) + Remove. Reduction panel: "Remove PFN entry wire".
+
 ## Current task
-Place-on-table orientation done; needs testing on Quest.
+PFN entry wire step 1 done; needs testing on Quest.
 
 ## Known bugs
 - Muscle settings only partly retuned for the new CT.
 - After "Place on table", C-arm/monitor bases may float or sink if real table height ≠ 92 cm.
 
 ## Next step
-Test on Quest. Ideas: keep C-arm/monitor on real floor after placing; save menu positions.
+Test entry wire on Quest. Then PFN: entry awl, entry-point scoring (tip / medial / lateral of GT), menu button. Other ideas: keep C-arm/monitor on real floor after placing; save menu positions.

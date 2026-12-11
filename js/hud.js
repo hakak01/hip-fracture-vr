@@ -1,6 +1,7 @@
 // HTML controls for phone / laptop browsers.
 import { SLIDERS, AUTO_CHOICES } from './reduce.js';
 import { LIMITS } from './carm.js';
+import { ENTRY_SLIDERS } from './entry.js';
 
 const CARM_SLIDERS = [
   { id: 'orbit', label: 'Orbit (AP → lateral; C rolls under the table)', unit: '°' },
@@ -41,6 +42,8 @@ export class HUD {
     }
     this.carm = this.rangeGroup($('carm-sliders'), CARM_SLIDERS.map(c => ({ ...c, min: LIMITS[c.id][0], max: LIMITS[c.id][1] })),
       (id, v) => app.setCarm(id, v));
+    this.entrySl = this.rangeGroup($('entry-sliders'), ENTRY_SLIDERS, (id, v) => app.setEntry(id, v));
+    $('btn-unentry').onclick = () => app.removeEntry();
     this.guideSl = this.rangeGroup($('guide-sliders'), GUIDE_SLIDERS, (id, v) => app.setGuide(id, v));
     $('btn-invert').onclick = () => app.toggleInvert();
     $('btn-skin').onclick = () => app.setSkinOn(!app.state.skinOn);
@@ -133,6 +136,10 @@ export class HUD {
       if (Number(sl.input.value) !== v) sl.input.value = v;
       sl.value.textContent = `${v} ${sl.def.unit}`;
     }
+  }
+
+  resetEntry() {
+    for (const sl of Object.values(this.entrySl)) { sl.input.value = 0; sl.value.textContent = `0 ${sl.def.unit}`; }
   }
 
   carmChanged(state, text) {

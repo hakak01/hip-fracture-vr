@@ -14,6 +14,7 @@ import { FractureSim } from './physics.js';
 import { FractureView } from './fracture.js';
 import { Reducer } from './reduce.js';
 import { Tools } from './tools.js';
+import { EntryWire } from './entry.js';
 import { Tuning } from './tuning.js';
 import { DHS, WIRE_LEN, BARREL } from './dhs.js';
 import { Sounds } from './audio.js';
@@ -70,7 +71,7 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-let patient, carm, drr, monitor, controlPanel, reductionPanel, xr, sim, fracView, reducer, tools, tuning, dhs;
+let patient, carm, drr, monitor, controlPanel, reductionPanel, xr, sim, fracView, reducer, tools, tuning, dhs, entry;
 let frameDt = 1 / 60;
 let drillingNow = false;
 let shootAfterSettle = 0; // seconds of settling left before automatic AP/LAT shots
@@ -118,6 +119,7 @@ function collectMetal() {
     out.cyl.push({ a: m.a.clone().applyMatrix4(fracView.mP), b: m.b.clone().applyMatrix4(fracView.mP), r: m.r, mu: 0.9 });
   }
   dhs.metal(out);
+  if (entry) entry.metal(out);
   for (const it of tools.items) {
     if (!it.held) continue;
     it.group.updateMatrixWorld();
@@ -216,6 +218,8 @@ app.setDrill = dir => {
   if (dir && !dhs.guide.placed) { hud.toast('Place the angle guide first (Wire tab).'); return; }
   app.state.drill = dir;
 };
+app.setEntry = (id, v) => { if (entry) { entry.set(id, v); refresh(); } };
+app.removeEntry = () => { if (entry) { entry.remove(); hud.resetEntry(); refresh(); } };
 app.removeWire = () => { dhs.removeWire(); hud.hideScore(); app.scoreText = []; refresh(); };
 app.score = () => {
   const sc = scoreWire(sim, dhs, fracView);
@@ -357,6 +361,7 @@ function makeReductionPanel() {
       line(580, () => app.scoreText[2] || ''),
       line(608, () => (app.scoreText[3] || '').slice(0, 62)),
       line(636, () => (app.scoreText[3] || '').slice(62)),
+      { type: 'button', x: 20, y: 672, w: 520, h: 52, label: 'Remove PFN entry wire (orange)', size: 24, onPress: () => app.removeEntry() },
     ],
   });
 }
@@ -585,6 +590,7 @@ async function start() {
   };
   dhs = new DHS({ sim, fracView, patient, volume: assets.volume, meta: assets.meta, sounds });
   tools.root.add(dhs.drill, dhs.guideFree);
+  entry = new EntryWire(tools, fracView, patient, sim);
   hud.setProgress(0.96, 'Letting the muscles displace the fracture…');
   await new Promise(r => setTimeout(r, 30));
   sim.settle(5);
@@ -621,7 +627,7 @@ async function start() {
     rig.rotation.set(0, 0, 0);
     controlPanel.mesh.visible = false;
     reductionPanel.mesh.visible = false;
-    for (const it of [...tools.items, tools.schanz]) if (it.held) tools.goHome(it);
+    for (const it of [...tools.items, tools.schanz, tools.entry]) if (it.held) tools.goHome(it);
     hud.setVisible(true);
     controls.enabled = true;
     if (savedCam) {
@@ -674,6 +680,7 @@ async function start() {
     reducer.update(dt);
     sim.update(dt);
     fracView.update();
+    entry.update();
     if (wasAnim && !reducer.anim) { app.shoot('LAT'); app.shoot('AP'); }
     wasAnim = !!reducer.anim;
     if (shootAfterSettle > 0) {

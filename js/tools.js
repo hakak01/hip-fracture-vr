@@ -1,4 +1,4 @@
-// Hand-held instruments for VR: a ball spike pusher and a bone lever, on an instrument tray.
+// Hand-held instruments for VR: ball spike pusher, bone lever, Schanz pin and PFN entry wire, on an instrument tray.
 // Pick one up with the grip button (or a pinch); its tip pushes bone fragments it touches.
 import * as THREE from 'three';
 import { TABLE_TOP } from './room.js';
@@ -15,6 +15,15 @@ function makeTool(kind) {
   const steel = new THREE.MeshStandardMaterial({ color: 0xcfd6db, metalness: 0.85, roughness: 0.25 });
   const grip = new THREE.MeshStandardMaterial({ color: kind === 'spike' ? 0x2d6fb0 : 0x3f8a55, roughness: 0.55 });
   let tip, radius;
+  if (kind === 'entry') {
+    // PFN entry guidewire, 3.2 mm, on an orange T-handle (handle across x, wire along -z)
+    const grip2 = new THREE.MeshStandardMaterial({ color: 0xd9822b, roughness: 0.5 });
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.09, 16), grip2);
+    bar.rotation.z = Math.PI / 2;
+    g.add(bar);
+    g.add(cyl(0.0016, 0.29, steel, -0.01));
+    return { kind, group: g, tip: new THREE.Vector3(0, 0, -0.30), radius: 0, grip: grip2, held: false, placed: false };
+  }
   if (kind === 'schanz') {
     // Schanz pin with a blue T-handle (handle across x, pin along -z)
     const grip2 = new THREE.MeshStandardMaterial({ color: 0x2d6fb0, roughness: 0.5 });
@@ -62,16 +71,18 @@ export class Tools {
     this.items = [makeTool('spike'), makeTool('lever')];
     this.schanz = makeTool('schanz'); // slot 4; hidden while it is in the bone
     this.onPinDrop = null;            // set by main: returns true if the pin went into the bone
+    this.entry = makeTool('entry');   // slot 5: PFN entry guidewire; stays in the bone when dropped at the trochanter
+    this.onEntryDrop = null;          // set by main: returns true if the wire stays in the bone
     for (const it of this.items) this.root.add(it.group);
-    this.root.add(this.schanz.group);
+    this.root.add(this.schanz.group, this.entry.group);
     this.place(1);
   }
 
   /** tray beside the surgeon, towards the foot end */
   place(sideSign) {
     this.tray.position.set(-0.78 * sideSign, 0, 0.42);
-    // five places on the tray: ball spike, lever, angle guide, drill, Schanz pin
-    this.slots = [-0.17, -0.09, 0.0, 0.08, 0.17].map(dx => new THREE.Vector3(-0.78 * sideSign + dx * sideSign, TABLE_TOP + 0.03, 0.47));
+    // six places on the tray: ball spike, lever, angle guide, drill, Schanz pin, PFN entry wire
+    this.slots = [-0.17, -0.09, 0.0, 0.08, 0.15, 0.205].map(dx => new THREE.Vector3(-0.78 * sideSign + dx * sideSign, TABLE_TOP + 0.03, 0.47));
     this.items.forEach((it, i) => {
       it.home = { pos: this.slots[i].clone(), quat: new THREE.Quaternion() }; // lying along the tray
       if (!it.held) this.goHome(it);
@@ -79,6 +90,9 @@ export class Tools {
     const sz = this.schanz;
     sz.home = { pos: this.slots[4].clone(), quat: new THREE.Quaternion() };
     if (!sz.held) this.goHome(sz);
+    const en = this.entry;
+    en.home = { pos: this.slots[5].clone(), quat: new THREE.Quaternion() };
+    if (!en.held && !en.placed) this.goHome(en);
   }
 
   /** Schanz pin back on the tray (true) or into the bone (false) */
@@ -89,20 +103,31 @@ export class Tools {
 
   goHome(it) {
     it.held = false;
+    it.placed = false;
+    it.group.matrixAutoUpdate = true;
     it.group.position.copy(it.home.pos);
     it.group.quaternion.copy(it.home.quat);
   }
 
   /** grabbable descriptions for the VR system */
   grabbables() {
-    return [...this.items, this.schanz].map(it => ({
+    return [...this.items, this.schanz, this.entry].map(it => ({
       id: it.kind,
       radius: 0.1,
       worldPos: (out = new THREE.Vector3()) => it.group.visible ? it.group.getWorldPosition(out) : out.set(1e3, 1e3, 1e3),
-      grab: () => { it.held = true; },
+      grab: () => {
+        if (it.placed) { // lift out of the bone: keep its current pose
+          it.group.matrix.decompose(it.group.position, it.group.quaternion, it.group.scale);
+          it.group.scale.set(1, 1, 1);
+          it.placed = false;
+          it.group.matrixAutoUpdate = true;
+        }
+        it.held = true;
+      },
       move: pose => { it.group.position.copy(pose.pos); it.group.quaternion.copy(pose.quat); },
       release: () => {
         if (it === this.schanz && this.onPinDrop && this.onPinDrop(it)) { it.held = false; return; }
+        if (it === this.entry && this.onEntryDrop && this.onEntryDrop(it)) { it.held = false; return; }
         this.goHome(it);
       },
       highlight: on => it.grip.emissive.setHex(on ? 0x335533 : 0x000000),
