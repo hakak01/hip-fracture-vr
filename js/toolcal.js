@@ -189,11 +189,12 @@ export class ToolCal {
   setMode(m) {
     if (this.mode === m) m = null;
     if (this.mode === 'bone') save('toolcal.bone', this.bone);
+    this.drag = null;
     this.saveTool();
     this.mode = m;
     if (m) for (const s of this.xr.controllers) this.xr.drop(s); // no limb / pin / lever grabbing while nudging
     this.build();
-    if (m === 'tool') this.say(`Move: ${T_WORD[this.tAx]} · Turn: ${R_WORD[this.rAx]}`, 'Tool stick up = along bright arrow; other stick = turn (white ring); B/Y = next; grip = coarse');
+    if (m === 'tool') this.say(`Move: ${T_WORD[this.tAx]} · Turn: ${R_WORD[this.rAx]}`, 'Other hand trigger = drag. Sticks: move (bright arrow), turn (ring). B/Y next, grip coarse');
     else this.say(m === 'bone' ? 'Bone: tool-hand stick = move, other stick = rotate; B/Y = axis; grip = coarse' : 'Saved.', '');
   }
 
@@ -263,6 +264,7 @@ export class ToolCal {
 
   /** trigger on the tool hand; returns true if used */
   onTrigger(state) {
+    if (this.mode === 'tool' && state === this.otherState() && this.tool.parent) { this.startDrag(state); return true; }
     const k = this.task;
     if (!k || state !== this.handState()) return false;
     const w = this.world();
@@ -379,6 +381,31 @@ export class ToolCal {
     this.say(`Angle test: measured ${f1(a)}°, error ${f1(Math.abs(a - 135))}°`, `Raw angle between the two directions ${f1(th)}°`);
   }
 
+  // ---------- grab and drag (fine-tune): other hand holds trigger and moves the virtual tool onto the real one ----------
+  startDrag(state) {
+    this.tool.updateMatrixWorld(true); state.grip.updateMatrixWorld(true);
+    this.drag = { state, rel: state.grip.matrixWorld.clone().invert().multiply(this.tool.matrixWorld) };
+    this.xr.pulse(state, 0.4, 40);
+    this.say('Dragging: move the yellow tool onto the real tool, twist to turn. Let go of trigger = keep.', '');
+  }
+
+  dragStep() {
+    const d = this.drag, g = this.tool.parent;
+    if (!g || this.mode !== 'tool' || this.xr.trigger(d.state) < 0.3) {
+      this.drag = null; this.saveTool();
+      this.say('Kept. Drag again, or use sticks for the last mm.', 'Other hand trigger = drag. Sticks: move (bright arrow), turn (ring). B/Y next, grip coarse');
+      return;
+    }
+    d.state.grip.updateMatrixWorld(true); g.updateMatrixWorld(true);
+    const M = g.matrixWorld.clone().invert().multiply(d.state.grip.matrixWorld).multiply(d.rel);
+    const p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    M.decompose(p, q, sc);
+    const e = new THREE.Euler().setFromQuaternion(q, 'YXZ'), pr = this.prof;
+    pr.tip = p.toArray().map(v => +(v * 1000).toFixed(1));
+    pr.rot = [e.x, e.y, e.z].map(v => +(v / DEG).toFixed(1));
+    this.pose();
+  }
+
   // ---------- manual nudge ----------
   stick(state, id, dt) {
     const gp = state && state.source && state.source.gamepad;
@@ -469,6 +496,7 @@ export class ToolCal {
     const show = this.shown() && !!s;
     if (show && this.tool.parent !== s.grip) { s.grip.add(this.tool); s.grip.add(this.ro.mesh); s.grip.add(this.guide); }
     this.tool.visible = show;
+    if (this.drag) this.dragStep();
     this.poseGuide();
     this.ro.mesh.visible = show && this.readout;
     if (this.mode) this.nudge(dt);
