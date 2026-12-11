@@ -159,15 +159,15 @@ export class XRSystem {
   }
 
   /** MR: wait for a trigger press with the controller resting on the real table top. */
-  startPlacing(tableTop) { this.placing = tableTop.clone(); }
+  startPlacing(tableTop, footDir) { this.placing = tableTop.clone(); this.placeFoot = footDir.clone(); }
 
   placeAt(state) {
     const target = this.placing;
     this.placing = null;
     const p = state.grip.position.clone(); // reference space (rig local)
-    // keep the user facing across the table, as at the start
-    const f = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
-    const yaw = this.home.yaw - Math.atan2(-f.x, -f.z);
+    // turn so the controller's tip points the same way as the patient's feet
+    const c = new THREE.Vector3(0, 0, -1).applyQuaternion(state.ctrl.quaternion);
+    const yaw = Math.atan2(this.placeFoot.x, this.placeFoot.z) - Math.atan2(c.x, c.z);
     p.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
     this.rig.rotation.set(0, yaw, 0);
     this.rig.position.copy(target).sub(p);

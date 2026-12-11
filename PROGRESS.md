@@ -16,8 +16,10 @@
 - Dec 2026: MR step 2: "Place on table" button (VR panel): rest controller on real table at hip, press trigger → virtual table top + hip move there (xr.placeAt). Thumbstick walking off in MR.
 - Dec 2026: Grip (side button) while pointing at a menu or monitor screen = move it; while holding, stick up/down = farther/closer, left/right = size (xr.startMove/updateMoves). Monitor screens+buttons are one movable `monitor.head`; side change resets it.
 
+- Dec 2026: "Place on table" now also turns the patient: feet point where the controller tip points.
+
 ## Current task
-MR step 2 + movable menus/monitor done; needs testing on Quest.
+Place-on-table orientation done; needs testing on Quest.
 
 ## Known bugs
 - Muscle settings only partly retuned for the new CT.

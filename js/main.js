@@ -288,7 +288,7 @@ app.enterVR = () => xr.enter().catch(err => alert('Could not start VR: ' + err.m
 app.enterMR = () => xr.enter('immersive-ar').catch(err => alert('Could not start MR: ' + err.message));
 app.exitVR = () => xr.exit();
 // MR: stand at the side of the real table, face it, rest a controller on it where the hip should be, press trigger
-app.placeOnTable = () => xr.startPlacing(new THREE.Vector3(0, TABLE_TOP, patient.toWorld(new THREE.Vector3(0, 0, 0)).z));
+app.placeOnTable = () => xr.startPlacing(new THREE.Vector3(0, TABLE_TOP, patient.toWorld(new THREE.Vector3(0, 0, 0)).z), patient.dirToWorld(new THREE.Vector3(0, 0, 1)));
 
 function refresh() {
   hud.refresh();
@@ -325,7 +325,7 @@ function makeControlPanel() {
       { type: 'button', x: 20, y: 360, w: 160, h: 56, label: 'Reset', size: 26, onPress: () => xr.goHome() },
       { type: 'button', x: 190, y: 360, w: 180, h: 56, label: 'Place on table', size: 22, onPress: () => app.placeOnTable(), active: () => !!(xr && xr.placing) },
       { type: 'button', x: 380, y: 360, w: 160, h: 56, label: 'Exit VR', size: 26, color: '#7a2b25', onPress: () => app.exitVR() },
-      { type: 'label', x: 22, y: 424, w: 520, h: 30, size: 19, color: '#9fb3ba', label: () => xr && xr.placing ? 'Rest controller on real table top at hip, press trigger' : `X-rays: ${app.state.shots} (${app.state.seconds.toFixed(1)} s)` },
+      { type: 'label', x: 22, y: 424, w: 520, h: 30, size: 19, color: '#9fb3ba', label: () => xr && xr.placing ? 'Controller on table at hip, tip toward feet, press trigger' : `X-rays: ${app.state.shots} (${app.state.seconds.toFixed(1)} s)` },
     ],
   });
 }
