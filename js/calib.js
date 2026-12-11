@@ -113,7 +113,7 @@ export class RodCalib {
 }
 
 /** solve a 6x7 augmented system in place; returns x or null */
-function gauss(M) {
+export function gauss(M) {
   const n = 6;
   for (let c = 0; c < n; c++) {
     let piv = c;

@@ -22,15 +22,16 @@
 
 - Dec 2026: MR rod calibration step 1: "Calibrate rod" (VR panel): tip in dent, trigger, rotate 5 s → least-squares pivot fit (js/calib.js), saved per hand in localStorage, yellow ball at tip. Rejects error > 3 mm.
 
+- Dec 2026: Tool calibration (js/toolcal.js): "Tool calib" button → panel. Awl/PFN wire/DHS wire profiles (saved per tool), fine-tune with sticks, pivot (10 s) + axis (slide 5 s) fits, touch/angle/wobble tests, live readout, bone nudge (MR only). Tracked tool shows on X-rays. Solvers checked with fake data, not yet on Quest.
+
 ## Current task
-Block calibration for PFN entry practice. Block 13.5 wide (L-M) × 8.5 deep (A-P) × 14 long cm.
-Plan: 3 corners on TOP (proximal) end face: A front-lateral, B back-lateral, C front-medial.
-Femur placed with GT tip ~1 cm under top face, lateral side; head/neck toward medial. Then haptic buzz on cortex entry + head perforation.
+Test Tool calib on Quest (MR). Old "Calibrate rod" button still there; remove once Tool calib works.
+Block calibration (PFN practice block 13.5×8.5×14 cm, 3 top corners) still to do; may reuse Nudge bone.
 
 ## Known bugs
 - Muscle settings only partly retuned for the new CT.
 - After "Place on table", C-arm/monitor bases may float or sink if real table height ≠ 92 cm.
 
 ## Next step
-Test rod calibration on Quest (error should be < 3 mm). Then block calibration (step 2), haptics (step 3).
+Quest: Tool calib → DHS wire → Pivot, Axis, Wobble, Touch test. Report numbers. Then block calibration, haptics.
 Test entry wire on Quest. Then PFN: entry awl, entry-point scoring (tip / medial / lateral of GT), menu button. Other ideas: keep C-arm/monitor on real floor after placing; save menu positions.

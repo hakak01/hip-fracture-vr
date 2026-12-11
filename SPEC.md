@@ -38,5 +38,11 @@ Realistic VR trainer for a trochanteric fracture: reduce it, then place the DHS 
 - DHS guidewire with 135° angle guide; drill in, withdraw fully, re-insert.
 - Check on AP and lateral. Score TAD (aim < 25 mm) and Cleveland zone.
 
+## MR tool calibration
+- Three tool profiles (PFN awl straight/curved, PFN 3.2 mm wire, DHS wire Ø editable): tip (mm), pitch/yaw/roll, length, Ø, hand; localStorage per tool, reset to default.
+- Manual fine-tune (sticks, B/Y axis, grip = coarse), pivot (tip, RMS ≤ 3 mm), axis (slide in hole, line fit).
+- Checks: touch test, angle test (135°), wobble test, live readout. Bone nudge (MR only), saved separately.
+- Tracked tool shows on AP/lateral X-rays. No change to reduction / C-arm outside this.
+
 ## Later (not now)
 PFN entry point, AO 31A2 and 31A3, then a separate lumbar spine trainer.

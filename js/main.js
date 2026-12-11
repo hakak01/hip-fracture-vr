@@ -19,6 +19,7 @@ import { Tuning } from './tuning.js';
 import { DHS, WIRE_LEN, BARREL } from './dhs.js';
 import { Sounds } from './audio.js';
 import { RodCalib } from './calib.js';
+import { ToolCal } from './toolcal.js';
 import { scoreWire, scoreLines } from './score.js';
 
 const ASSETS = 'assets/ct/';
@@ -72,7 +73,7 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-let patient, carm, drr, monitor, controlPanel, reductionPanel, xr, sim, fracView, reducer, tools, tuning, dhs, entry;
+let patient, carm, drr, monitor, controlPanel, reductionPanel, xr, sim, fracView, reducer, tools, tuning, dhs, entry, toolcal;
 let frameDt = 1 / 60;
 let drillingNow = false;
 let shootAfterSettle = 0; // seconds of settling left before automatic AP/LAT shots
@@ -121,6 +122,7 @@ function collectMetal() {
   }
   dhs.metal(out);
   if (entry) entry.metal(out);
+  if (toolcal) toolcal.metal(out);
   for (const it of tools.items) {
     if (!it.held) continue;
     it.group.updateMatrixWorld();
@@ -331,8 +333,9 @@ function makeControlPanel() {
       { type: 'button', x: 190, y: 360, w: 180, h: 56, label: 'Place on table', size: 22, onPress: () => app.placeOnTable(), active: () => !!(xr && xr.placing) },
       { type: 'button', x: 380, y: 360, w: 160, h: 56, label: 'Exit VR', size: 26, color: '#7a2b25', onPress: () => app.exitVR() },
       { type: 'label', x: 22, y: 424, w: 520, h: 30, size: 19, color: '#9fb3ba', label: () => xr && xr.placing ? 'Controller on table at hip, tip toward feet, press trigger' : `X-rays: ${app.state.shots} (${app.state.seconds.toFixed(1)} s)` },
-      { type: 'button', x: 20, y: 462, w: 160, h: 50, label: 'Calibrate rod', size: 21, onPress: () => xr.calib.arm(), active: () => !!(xr && xr.calib && (xr.calib.armed || xr.calib.cap)) },
-      { type: 'label', x: 190, y: 462, w: 350, h: 50, size: 17, color: '#ffe08a', label: () => (xr && xr.calib ? xr.calib.msg : '') },
+      { type: 'button', x: 20, y: 462, w: 150, h: 50, label: 'Calibrate rod', size: 20, onPress: () => xr.calib.arm(), active: () => !!(xr && xr.calib && (xr.calib.armed || xr.calib.cap)) },
+      { type: 'button', x: 178, y: 462, w: 150, h: 50, label: 'Tool calib', size: 20, onPress: () => toolcal.open(), active: () => !!(toolcal && toolcal.panel.mesh.visible) },
+      { type: 'label', x: 336, y: 462, w: 210, h: 50, size: 14, color: '#ffe08a', label: () => (xr && xr.calib ? xr.calib.msg : '') },
     ],
   });
 }
@@ -604,11 +607,13 @@ async function start() {
   for (const p of [controlPanel, reductionPanel]) { p.mesh.visible = false; scene.add(p.mesh); }
 
   const grabbables = makeGrabbables();
-  xr = new XRSystem(renderer, rig, camera, () => [monitor.panel, controlPanel, reductionPanel], () => grabbables, () => monitor.handles);
+  xr = new XRSystem(renderer, rig, camera, () => [monitor.panel, controlPanel, reductionPanel, toolcal.panel],
+    () => (toolcal.busy ? [] : grabbables), () => monitor.handles);
   xr.onPedal = () => app.shoot();
   xr.onPlaced = () => controlPanel.draw();
   xr.calib = new RodCalib(xr);
   xr.calib.onChange = () => controlPanel.draw();
+  toolcal = xr.toolcal = new ToolCal({ xr, patient, sim, fracView, entry, scene });
   let savedCam = null;
   xr.onStart = () => {
     app.state.inVR = true;
@@ -632,6 +637,7 @@ async function start() {
     rig.rotation.set(0, 0, 0);
     controlPanel.mesh.visible = false;
     reductionPanel.mesh.visible = false;
+    toolcal.onEnd();
     for (const it of [...tools.items, tools.schanz, tools.entry]) if (it.held) tools.goHome(it);
     hud.setVisible(true);
     controls.enabled = true;
