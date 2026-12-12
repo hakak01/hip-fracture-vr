@@ -23,7 +23,6 @@
 - Dec 2026: MR rod calibration step 1: "Calibrate rod" (VR panel): tip in dent, trigger, rotate 5 s → least-squares pivot fit (js/calib.js), saved per hand in localStorage, yellow ball at tip. Rejects error > 3 mm.
 
 - Dec 2026: Tool calibration (js/toolcal.js): "Tool calib" button → panel. Awl/PFN wire/DHS wire profiles (saved per tool), fine-tune with sticks, pivot (10 s) + axis (slide 5 s) fits, touch/angle/wobble tests, live readout, bone nudge (MR only). Tracked tool shows on X-rays. Solvers checked with fake data, not yet on Quest.
-- Dec 2026: simple guided CALIBRATE button tried, then removed at user's request (git revert). Tool calib panel is back to the full button set.
 - Dec 2026: Fine-tune easier (step C): coloured arrows at tool tip (red X, green Y, blue Z; bright = active, stick up = along it), white ring = active turn axis; plain words on panel (sideways, up/down, back/forward; tilt, swing, twist).
 - Dec 2026: Fine-tune step B: in Fine-tune tool, other hand holds trigger (not on menu) = drag yellow tool, wrist twist turns it; let go = saved. Sticks still for the last mm. Fine-tune tool now thick bright see-through tube + 5 mm tip ball (was too hard to see).
 - Dec 2026: Held tools follow calibration (tip, angle, length) in the calibrated hand: PFN entry wire = PFN-wire profile, DHS drill wire = DHS profile. New magenta awl on tray (far end) = awl profile, straight or curved, any hand. Held calibrated wire/awl are magenta (to compare with real rod).
@@ -32,8 +31,10 @@
 - Dec 2026: Block fix: patient no longer moves into the block (sank into table, X-ray missed hip). Now the real room is re-aligned instead: patient, table and C-arm stay together, real block lines up with the virtual femur. Block OFF / Reset = back to table placement.
 - Dec 2026: Block fix 2: room now turns only about the vertical (no tilt), so table, patient and C-arm stay level; GT tip still lands on the block and table/C-arm drop to match block height.
 - Dec 2026: LIVE fluoroscopy button (monitor strip in VR + browser C-arm tab): keeps taking images where the C-arm is, adds real screening time; press again to stop. "Instant C-arm" button: AP/LAT/MOD LAT jump at once, no swing.
+- Dec 2026: "In hand" button (VR C-arm menu, bottom): tap = next tool in the calibrated hand: none → Guidewire (DHS) → Curved awl → Schanz pin. Real straight rod = shaft; virtual bent tip on it. New Schanz profile in Tool calib. Held awl/pin tip pushes the bone fragments; held awl (bent part too) shows on X-ray.
 
 ## Current task
+Quest: test "In hand" button: tool sits on real rod? Curved awl tip pushes bone, shows on AP/lateral? Calibrate Schanz profile.
 Quest: test LIVE (smooth enough? image rate OK?) and Instant C-arm.
 Quest: retest block calibration: table/patient level now? Table + C-arm lower, near real floor? Box on femur at GT? AP/lateral X-ray show hip?
 Quest: test block calibration (numbers within ~5 mm / 3°?). Is GT tip in the right place on the block?

@@ -25,7 +25,7 @@ import { scoreWire, scoreLines } from './score.js';
 const ASSETS = 'assets/ct/';
 
 const app = {
-  state: { side: 'right', skinOn: true, skinOpacity: 1, invert: false, busy: null, live: null, inVR: false, muscles: true,
+  state: { side: 'right', skinOn: true, skinOpacity: 1, invert: false, busy: null, live: null, inVR: false, handTool: 0, muscles: true,
     laser: true, fluoro: false, instant: false, shots: 0, seconds: 0, drill: 0 },
   scoreText: [],
 };
@@ -131,6 +131,7 @@ function collectMetal() {
   dhs.metal(out);
   if (entry) entry.metal(out);
   if (toolcal) toolcal.metal(out);
+  if (toolcal && tools.awl.held) toolcal.metalAwl(tools.awl.group, out);
   for (const it of tools.items) {
     if (!it.held) continue;
     it.group.updateMatrixWorld();
@@ -319,10 +320,29 @@ function readoutText(m) {
     `rotation ${m.rotation >= 0 ? 'ext' : 'int'} ${Math.abs(m.rotation).toFixed(0)}° · sag ${m.sag.toFixed(0)} mm · AM support: ${m.amcs}${status}`;
 }
 
+// ---------- tool in the calibrated hand ----------
+// [grabbable id, label, tool-calib profile]; the real rod is the shaft, the virtual tool sits on it
+const HAND_TOOLS = [[null, 'none'], ['drill', 'Guidewire', 'dhs'], ['awl', 'Curved awl', 'awl'], ['schanz', 'Schanz pin', 'schanz']];
+app.nextHandTool = () => {
+  if (!xr || !toolcal) return;
+  for (const s of xr.controllers) if (s.heldBy === 'menu') xr.drop(s); // old tool back to the tray (pin near hip goes in)
+  app.state.handTool = ((app.state.handTool || 0) + 1) % HAND_TOOLS.length;
+  const [id, name, prof] = HAND_TOOLS[app.state.handTool];
+  if (!id) return;
+  if (id === 'schanz' && fracView.pin.visible) { hud.toast('Schanz pin is in the bone: Remove pin first.'); return; }
+  if (id === 'awl' && !toolcal.p.awl.curved) { toolcal.p.awl.curved = true; localStorage.setItem('toolcal.awl', JSON.stringify(toolcal.p.awl)); }
+  const hand = toolcal.p[prof].hand, s = xr.controllers.find(c => c.source && c.source.handedness === hand);
+  if (!s) { hud.toast(`No ${hand} controller`); return; }
+  xr.drop(s);
+  s.near = app.grabList.find(g => g.id === id);
+  xr.take(s, 'menu');
+  hud.toast(`${name} in ${hand} hand`);
+};
+
 // ---------- VR panels ----------
 function makeControlPanel() {
   return new Panel({
-    width: 0.56, height: 0.53, title: 'C-arm & view',
+    width: 0.56, height: 0.59, title: 'C-arm & view',
     items: [
       { type: 'button', x: 20, y: 56, w: 110, h: 62, label: 'AP', onPress: () => app.shoot('AP'), active: () => app.state.busy === 'AP' },
       { type: 'button', x: 136, y: 56, w: 120, h: 62, label: 'LAT', onPress: () => app.shoot('LAT'), active: () => app.state.busy === 'LAT' },
@@ -345,6 +365,7 @@ function makeControlPanel() {
       { type: 'button', x: 20, y: 462, w: 150, h: 50, label: 'Calibrate rod', size: 20, onPress: () => xr.calib.arm(), active: () => !!(xr && xr.calib && (xr.calib.armed || xr.calib.cap)) },
       { type: 'button', x: 178, y: 462, w: 150, h: 50, label: 'Tool calib', size: 20, onPress: () => toolcal.open(), active: () => !!(toolcal && toolcal.panel.mesh.visible) },
       { type: 'label', x: 336, y: 462, w: 210, h: 50, size: 14, color: '#ffe08a', label: () => (xr && xr.calib ? xr.calib.msg : '') },
+      { type: 'button', x: 20, y: 522, w: 520, h: 50, size: 20, label: () => `In hand: ${HAND_TOOLS[app.state.handTool][1]} (tap = next)`, onPress: () => app.nextHandTool(), active: () => app.state.handTool > 0 },
     ],
   });
 }
@@ -603,7 +624,7 @@ async function start() {
   scene.add(tools.root);
   // Schanz pin dropped near the front of the hip goes into the femoral neck
   // awl / PFN wire held in the calibrated hand sits on the real tool
-  tools.calib = (it, s) => !toolcal ? null : it === tools.entry ? toolcal.heldMatrix('pfn', s) : it === tools.awl ? toolcal.heldMatrix('awl', s, true) : null;
+  tools.calib = (it, s) => !toolcal ? null : it === tools.entry ? toolcal.heldMatrix('pfn', s) : it === tools.awl ? toolcal.heldMatrix('awl', s, true) : it === tools.schanz ? toolcal.heldMatrix('schanz', s) : null;
   tools.onPinDrop = it => {
     if (!fracView) return false;
     it.group.updateMatrixWorld();
@@ -625,7 +646,7 @@ async function start() {
   reductionPanel = makeReductionPanel();
   for (const p of [controlPanel, reductionPanel]) { p.mesh.visible = false; scene.add(p.mesh); }
 
-  const grabbables = makeGrabbables();
+  const grabbables = app.grabList = makeGrabbables();
   xr = new XRSystem(renderer, rig, camera, () => [monitor.panel, controlPanel, reductionPanel, toolcal.panel],
     () => (toolcal.busy ? [] : grabbables), () => monitor.handles);
   xr.onPedal = () => app.shoot();
@@ -659,6 +680,8 @@ async function start() {
     controlPanel.mesh.visible = false;
     reductionPanel.mesh.visible = false;
     toolcal.onEnd();
+    app.state.handTool = 0;
+    for (const s of xr.controllers) if (s.heldBy === 'menu') xr.drop(s);
     for (const it of [...tools.items, tools.schanz, tools.entry, tools.awl]) if (it.held) tools.goHome(it);
     hud.setVisible(true);
     controls.enabled = true;

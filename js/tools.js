@@ -35,7 +35,7 @@ function makeTool(kind) {
     g.add(bar);
     g.add(cyl(0.009, 0.034, steel, -0.008));
     g.add(cyl(0.0025, 0.175, steel, -0.01));
-    return { kind, group: g, tip: new THREE.Vector3(0, 0, -0.185), radius: 0, grip: grip2, held: false };
+    return { kind, group: g, tip: new THREE.Vector3(0, 0, -0.185), radius: 3, grip: grip2, held: false };
   }
   g.add(cyl(0.016, 0.12, grip, 0.06));
   g.add(cyl(0.0035, 0.22, steel, -0.06));
@@ -77,7 +77,7 @@ export class Tools {
     this.entry = makeTool('entry');   // slot 5: PFN entry guidewire; stays in the bone when dropped at the trochanter
     this.onEntryDrop = null;          // set by main: returns true if the wire stays in the bone
     // slot 6: PFN entry awl, shaped by its calibration (main sets the mesh with setAwl); tip at the group origin
-    this.awl = { kind: 'awl', group: new THREE.Group(), tip: new THREE.Vector3(), radius: 0, grip: HELD.clone(), held: false };
+    this.awl = { kind: 'awl', group: new THREE.Group(), tip: new THREE.Vector3(), radius: 3, grip: HELD.clone(), held: false };
     for (const it of this.items) this.root.add(it.group);
     this.root.add(this.schanz.group, this.entry.group, this.awl.group);
     this.place(1);
@@ -171,7 +171,7 @@ export class Tools {
   /** tips of the instruments in hand, in the patient frame (mm), for the physics */
   tips(patient) {
     const out = [];
-    for (const it of this.items) {
+    for (const it of [...this.items, this.awl, this.schanz]) { // awl / pin: the (virtual) tip pushes the bone
       if (!it.held) continue;
       it.group.updateMatrixWorld();
       const w = it.tip.clone().applyMatrix4(it.group.matrixWorld);

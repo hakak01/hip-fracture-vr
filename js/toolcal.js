@@ -13,6 +13,7 @@ const DEFAULTS = {
   awl: { name: 'PFN entry awl', tip: [0, 0, -180], rot: [0, 0, 0], len: 180, dia: 8, hand: 'right', curved: false, curve: [10, 0] },
   pfn: { name: 'PFN 3.2 mm wire', tip: [0, 0, -250], rot: [0, 0, 0], len: 250, dia: 3.2, hand: 'right' },
   dhs: { name: 'DHS guide wire', tip: [0, 0, -250], rot: [0, 0, 0], len: 250, dia: 2.5, hand: 'right' },
+  schanz: { name: 'Schanz pin', tip: [0, 0, -185], rot: [0, 0, 0], len: 185, dia: 5, hand: 'right' },
 };
 const BLOCK = { w: 135, h: 85, l: 140 }; // PFN practice block (mm): width, depth (height), length
 const CORNER = ['A: head end, outer top corner', 'B: head end, inner top corner', 'C: foot end, outer top corner'];
@@ -184,15 +185,15 @@ export class ToolCal {
   }
 
   /** steel in the beam (patient frame, mm) */
-  metal(out) {
-    const w = this.world();
-    if (!w) return;
-    const P = this.patient;
-    if (this.prof.curved) {   // bend as 3 short pieces
-      const c = this.path()[0], M = this.inner.matrixWorld;
-      for (let i = 0; i < 3; i++) out.cyl.push({ a: P.toLocal(c.getPoint(i / 3).applyMatrix4(M)), b: P.toLocal(c.getPoint((i + 1) / 3).applyMatrix4(M)), r: this.prof.dia / 2, mu: 0.9 });
-      out.cyl.push({ a: P.toLocal(w.segs[1][0]), b: P.toLocal(w.segs[1][1]), r: this.prof.dia / 2, mu: 0.9 });
-    } else out.cyl.push({ a: P.toLocal(w.segs[0][0]), b: P.toLocal(w.segs[0][1]), r: this.prof.dia / 2, mu: 0.9 });
+  metal(out) { if (this.world()) this.cyls(this.prof, this.inner.matrixWorld, out); }
+  /** held awl (tools.awl.group: metres, tip at origin) on the X-ray, bent tip included */
+  metalAwl(g, out) { g.updateMatrixWorld(); this.cyls(this.p.awl, g.matrixWorld.clone().multiply(new THREE.Matrix4().makeScale(0.001, 0.001, 0.001)), out); }
+  /** tool path (mm) under matrix M as short cylinders: bend as 3 pieces + shaft */
+  cyls(pr, M, out) {
+    const c = this.path(pr), P = this.patient, pts = [];
+    for (let i = 0; i < (pr.curved ? 4 : 1); i++) pts.push(c[0].getPoint(i / 3));
+    pts.push(c[c.length - 1].getPoint(1));
+    for (let i = 0; i + 1 < pts.length; i++) out.cyl.push({ a: P.toLocal(pts[i].clone().applyMatrix4(M)), b: P.toLocal(pts[i + 1].clone().applyMatrix4(M)), r: pr.dia / 2, mu: 0.9 });
   }
 
   // ---------- panel ----------
@@ -236,9 +237,10 @@ export class ToolCal {
     return new Panel({
       width: 0.6, height: 0.82, title: 'Tool calibration',
       items: [
-        btn(20, 56, 180, 'Awl', () => this.setTool('awl'), () => this.id === 'awl'),
-        btn(210, 56, 180, 'PFN wire', () => this.setTool('pfn'), () => this.id === 'pfn'),
-        btn(400, 56, 180, 'DHS wire', () => this.setTool('dhs'), () => this.id === 'dhs'),
+        btn(20, 56, 135, 'Awl', () => this.setTool('awl'), () => this.id === 'awl'),
+        btn(162, 56, 135, 'PFN wire', () => this.setTool('pfn'), () => this.id === 'pfn'),
+        btn(304, 56, 135, 'DHS wire', () => this.setTool('dhs'), () => this.id === 'dhs'),
+        btn(446, 56, 135, 'Schanz', () => this.setTool('schanz'), () => this.id === 'schanz'),
         btn(20, 116, 180, () => `Hand: ${this.prof.hand}`, () => this.set(p => { p.hand = p.hand === 'right' ? 'left' : 'right'; })),
         btn(210, 116, 180, () => (this.id !== 'awl' ? '—' : this.prof.curved ? 'Curved' : 'Straight'), () => { if (this.id === 'awl') this.set(p => { p.curved = !p.curved; }); }, () => !!this.prof.curved),
         btn(400, 116, 180, () => (this.track ? 'Track ON' : 'Track OFF'), () => { this.track = !this.track; save('toolcal.track', this.track); }, () => this.track),
