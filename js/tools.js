@@ -105,8 +105,8 @@ export class Tools {
   /** awl shape (mesh in metres, tip at origin, +z to handle) */
   setAwl(mesh) {
     const it = this.awl;
-    for (const c of [...it.group.children]) { c.removeFromParent(); c.geometry.dispose(); }
-    mesh.material = it.grip;
+    for (const c of [...it.group.children]) { c.removeFromParent(); c.traverse(o => o.geometry && o.geometry.dispose()); }
+    mesh.traverse(o => { if (o.isMesh) o.material = it.grip; }); // shaft + pointed tip
     it.group.add(mesh);
   }
 

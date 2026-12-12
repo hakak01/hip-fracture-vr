@@ -144,16 +144,31 @@ export class ToolCal {
 
   pose() {
     const pr = this.prof;
-    this.tool.position.fromArray(pr.tip).multiplyScalar(0.001);
-    this.tool.quaternion.setFromEuler(new THREE.Euler(pr.rot[0] * DEG, pr.rot[1] * DEG, pr.rot[2] * DEG, 'YXZ'));
+    const m = this.frame(this.id);
+    m.decompose(this.tool.position, this.tool.quaternion, this.tool.scale);
   }
+
+  /** grip-frame matrix (m) of a tool: tip at origin, +z to handle. Curved awl: the real rod is the shaft,
+   *  its calibrated tip is where the bend starts; the bent tip sticks out beyond it. Uncalibrated awl uses the DHS rod. */
+  frame(id) {
+    let pr = this.p[id];
+    const awl = id === 'awl', curved = awl && pr.curved;
+    const d = DEFAULTS.awl, plain = awl && pr.tip.every((v, i) => v === d.tip[i]) && pr.rot.every(v => v === 0);
+    const src = plain ? this.p.dhs : pr;
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(src.rot[0] * DEG, src.rot[1] * DEG, src.rot[2] * DEG, 'YXZ'));
+    const m = new THREE.Matrix4().compose(new THREE.Vector3().fromArray(src.tip).multiplyScalar(0.001), q, new THREE.Vector3(1, 1, 1));
+    if (curved) m.multiply(this.bendOff(pr));
+    return m;
+  }
+
+  /** rod tip -> bent awl tip */
+  bendOff(pr) { return new THREE.Matrix4().makeTranslation(pr.curve[0] / 1000, pr.curve[1] / 1000, -Math.min(BEND, pr.len * 0.5) / 1000); }
 
   /** held tool matched to the real one: grip-frame matrix (tip at origin, +z to handle) and length (m); null if not this hand */
   heldMatrix(id, state, anyHand) {
     const pr = this.p[id];
     if (!pr || !state || !state.source || (!anyHand && state.source.handedness !== pr.hand)) return null;
-    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(pr.rot[0] * DEG, pr.rot[1] * DEG, pr.rot[2] * DEG, 'YXZ'));
-    return { m: new THREE.Matrix4().compose(new THREE.Vector3().fromArray(pr.tip).multiplyScalar(0.001), q, new THREE.Vector3(1, 1, 1)), len: pr.len / 1000 };
+    return { m: this.frame(id), len: pr.len / 1000 };
   }
 
   /** solid copy of a tool's shape (metres, tip at origin, +z to handle), straight or curved */
@@ -162,6 +177,14 @@ export class ToolCal {
     for (const c of this.path(pr)) cp.add(c);
     const m = new THREE.Mesh(new THREE.TubeGeometry(cp, pr.curved ? 24 : 1, pr.dia / 2, 10, false));
     m.scale.setScalar(0.001);
+    if (id === 'awl') { // pointed tip, like a real awl: cone along the first bit of the path
+      const L = Math.min(18, pr.len * 0.2), a = cp.getPointAt(0), b = cp.getPointAt(Math.min(1, L / cp.getLength()));
+      const c = new THREE.Mesh(new THREE.ConeGeometry(pr.dia / 2 + 0.3, a.distanceTo(b), 12));
+      c.position.copy(a).add(b).multiplyScalar(0.5);
+      c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.clone().sub(b).normalize()); // cone apex at the tip
+      m.add(c);
+      m.userData.cone = c;
+    }
     return m;
   }
 
@@ -433,6 +456,7 @@ export class ToolCal {
     }
     d.state.grip.updateMatrixWorld(true); g.updateMatrixWorld(true);
     const M = g.matrixWorld.clone().invert().multiply(d.state.grip.matrixWorld).multiply(d.rel);
+    if (this.id === 'awl' && this.prof.curved) M.multiply(this.bendOff(this.prof).invert()); // save the rod tip, not the bent tip
     const p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
     M.decompose(p, q, sc);
     const e = new THREE.Euler().setFromQuaternion(q, 'YXZ'), pr = this.prof;
