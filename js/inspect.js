@@ -24,6 +24,8 @@ export class BoneInspect {
     this.icon.position.copy(this.iconPt);
     patient.local.add(this.icon);
     this.copy = null; // copied bones when out of the body
+    this.attached = () => []; // set by main: tool objects in / touching the bone (come out with it)
+    this.hidden = [];         // originals hidden while their copies are out
   }
 
   get out() { return !!this.copy; }
@@ -44,6 +46,18 @@ export class BoneInspect {
       g.add(c);
       m.visible = false;
     }
+    // wires / awl / pin in or touching the bone come out with it (copies; originals hidden)
+    this.scene.updateMatrixWorld(true);
+    this.hidden = [];
+    for (const o of this.attached()) {
+      if (!o || !o.visible) continue;
+      const c = o.clone();
+      c.matrixAutoUpdate = false;
+      c.matrix.multiplyMatrices(inv, o.matrixWorld);
+      g.add(c);
+      o.visible = false;
+      this.hidden.push(o);
+    }
     this.icon.removeFromParent();
     this.icon.position.copy(this.iconPt);
     g.add(this.icon);
@@ -55,6 +69,8 @@ export class BoneInspect {
   putBack() {
     if (!this.copy) return;
     for (const n of PARTS) if (this.patient.meshes[n]) this.patient.meshes[n].visible = true;
+    for (const o of this.hidden) o.visible = true;
+    this.hidden = [];
     this.copy.removeFromParent();
     this.copy = null;
     this.icon.removeFromParent();

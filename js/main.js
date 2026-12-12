@@ -542,7 +542,24 @@ function makeGrabbables() {
   app.drillGrab = drill;
   app.guideGrab = guide;
   app.inspect = new BoneInspect(patient, scene);
+  app.inspect.attached = () => { // tools in or touching the bone come out with it
+    const list = [];
+    if (fracView.pin.visible) list.push(fracView.pin);
+    if (dhs.guide.placed) list.push(dhs.guideMesh);
+    if (dhs.wireInBone) list.push(dhs.wireMesh);
+    if (tools.entry.placed) list.push(tools.entry.group);
+    for (const it of [tools.awl, tools.entry]) if (it.held && tipOnBone(it)) list.push(it.group);
+    return list;
+  };
   return [foot, pin, ring, bar, guide, drill, ...tools.grabbables(), app.inspect.grabbable()];
+}
+
+/** held tool tip inside or within 5 mm of either femur fragment */
+function tipOnBone(it) {
+  it.group.updateMatrixWorld();
+  const t = patient.toLocal(it.tip.clone().applyMatrix4(it.group.matrixWorld));
+  return sim.sdfP.sample(t.clone().applyMatrix4(fracView.mP.clone().invert())) < 5 ||
+    sim.sdfD.sample(t.clone().applyMatrix4(fracView.mD.clone().invert())) < 5;
 }
 
 /** guide sleeve entry, wire tail and wire direction in the world */
