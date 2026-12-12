@@ -32,11 +32,11 @@
 - Dec 2026: Block fix 2: room now turns only about the vertical (no tilt), so table, patient and C-arm stay level; GT tip still lands on the block and table/C-arm drop to match block height.
 - Dec 2026: LIVE fluoroscopy button (monitor strip in VR + browser C-arm tab): keeps taking images where the C-arm is, adds real screening time; press again to stop. "Instant C-arm" button: AP/LAT/MOD LAT jump at once, no swing.
 - Dec 2026: "In hand" button (VR C-arm menu, bottom): tap = next tool in the calibrated hand: none → Guidewire (DHS) → Curved awl → Schanz pin. Real straight rod = shaft; virtual bent tip on it. New Schanz profile in Tool calib. Held awl/pin tip pushes the bone fragments; held awl (bent part too) shows on X-ray.
-- Dec 2026: Curved awl now sits on the real rod: rod = straight shaft, rod tip = start of bend, bent part + pointed tip stick out beyond it (like PFNA awl). Not yet awl-calibrated = uses DHS rod calibration.
+- Dec 2026: Curved awl: pointed tip (like PFNA awl) sits exactly at real rod tip; bent part, then shaft along the rod. Not yet awl-calibrated = uses DHS rod calibration.
 - Dec 2026: Bone inspect (js/inspect.js): blue ring over distal thigh. VR grip = lift a copy of pelvis + femur out (real ones hidden), move/turn freely, let go = stays in air. Bring back within 12 cm of body = snaps back.
 
 ## Current task
-Quest: In hand → Curved awl: shaft on real rod? bend starts at rod tip? Bend direction OK (Tool calib → Awl → curve X/Y to turn it)?
+Quest: In hand → Curved awl: awl tip at real rod tip? Bend direction OK (Tool calib → Awl → curve X/Y to turn it)?
 Quest: test bone inspect ring: easy to grab? Snap back OK?
 Quest: test "In hand" button: tool sits on real rod? Curved awl tip pushes bone, shows on AP/lateral? Calibrate Schanz profile.
 Quest: test LIVE (smooth enough? image rate OK?) and Instant C-arm.

@@ -148,21 +148,16 @@ export class ToolCal {
     m.decompose(this.tool.position, this.tool.quaternion, this.tool.scale);
   }
 
-  /** grip-frame matrix (m) of a tool: tip at origin, +z to handle. Curved awl: the real rod is the shaft,
-   *  its calibrated tip is where the bend starts; the bent tip sticks out beyond it. Uncalibrated awl uses the DHS rod. */
+  /** grip-frame matrix (m) of a tool: tip at origin, +z to handle. Awl tip = real rod tip; uncalibrated awl uses the DHS rod. */
   frame(id) {
     let pr = this.p[id];
-    const awl = id === 'awl', curved = awl && pr.curved;
+    const awl = id === 'awl';
     const d = DEFAULTS.awl, plain = awl && pr.tip.every((v, i) => v === d.tip[i]) && pr.rot.every(v => v === 0);
     const src = plain ? this.p.dhs : pr;
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(src.rot[0] * DEG, src.rot[1] * DEG, src.rot[2] * DEG, 'YXZ'));
     const m = new THREE.Matrix4().compose(new THREE.Vector3().fromArray(src.tip).multiplyScalar(0.001), q, new THREE.Vector3(1, 1, 1));
-    if (curved) m.multiply(this.bendOff(pr));
     return m;
   }
-
-  /** rod tip -> bent awl tip */
-  bendOff(pr) { return new THREE.Matrix4().makeTranslation(pr.curve[0] / 1000, pr.curve[1] / 1000, -Math.min(BEND, pr.len * 0.5) / 1000); }
 
   /** held tool matched to the real one: grip-frame matrix (tip at origin, +z to handle) and length (m); null if not this hand */
   heldMatrix(id, state, anyHand) {
@@ -456,7 +451,6 @@ export class ToolCal {
     }
     d.state.grip.updateMatrixWorld(true); g.updateMatrixWorld(true);
     const M = g.matrixWorld.clone().invert().multiply(d.state.grip.matrixWorld).multiply(d.rel);
-    if (this.id === 'awl' && this.prof.curved) M.multiply(this.bendOff(this.prof).invert()); // save the rod tip, not the bent tip
     const p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
     M.decompose(p, q, sc);
     const e = new THREE.Euler().setFromQuaternion(q, 'YXZ'), pr = this.prof;
