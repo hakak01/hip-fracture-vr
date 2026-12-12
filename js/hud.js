@@ -27,6 +27,8 @@ export class HUD {
     $('btn-mlat').onclick = () => app.shoot('MLAT');
     $('btn-xray').onclick = () => app.shoot();
     $('btn-laser').onclick = () => app.toggleLaser();
+    $('btn-live').onclick = () => app.toggleLive();
+    $('btn-instant').onclick = () => app.toggleInstant();
     $('btn-guide').onclick = () => app.placeGuide();
     $('btn-unguide').onclick = () => app.removeGuide();
     $('btn-unwire').onclick = () => app.removeWire();
@@ -220,6 +222,9 @@ export class HUD {
     $('btn-right').classList.toggle('on', s.side === 'right');
     $('btn-left').classList.toggle('on', s.side === 'left');
     $('btn-invert').classList.toggle('on', s.invert);
+    $('btn-live').classList.toggle('on', s.fluoro);
+    $('btn-live').textContent = s.fluoro ? '■ Stop live' : '▶ Live';
+    $('btn-instant').classList.toggle('on', s.instant);
     for (const v of ['ap', 'lat']) $('btn-' + v).classList.toggle('on', s.busy === v.toUpperCase());
     $('btn-xray').classList.toggle('on', s.busy === 'HERE');
     $('btn-laser').classList.toggle('on', s.laser);

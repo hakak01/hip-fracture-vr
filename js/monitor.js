@@ -47,7 +47,7 @@ export class Monitor {
 
     // button strip under the screens
     this.panel = new Panel({
-      width: W, height: 0.13, bg: '#101619f2',
+      width: W, height: 0.24, bg: '#101619f2',
       items: [
         { id: 'ap', type: 'button', x: 14, y: 16, w: 110, h: 98, label: 'AP', size: 36, onPress: () => app.shoot('AP'), active: () => app.state.busy === 'AP' },
         { id: 'lat', type: 'button', x: 132, y: 16, w: 120, h: 98, label: 'LAT', size: 36, onPress: () => app.shoot('LAT'), active: () => app.state.busy === 'LAT' },
@@ -56,9 +56,13 @@ export class Monitor {
         { id: 'inv', type: 'button', x: 646, y: 16, w: 130, h: 98, label: 'Invert', size: 30, onPress: () => app.toggleInvert(), active: () => app.state.invert },
         { id: 'laser', type: 'button', x: 784, y: 16, w: 120, h: 98, label: 'Laser', size: 30, onPress: () => app.toggleLaser(), active: () => app.state.laser },
         { id: 'rad', type: 'label', x: 912, y: 16, w: 80, h: 98, size: 24, color: '#ffd770', align: 'left', label: () => app.state.busy ? '● ON' : '' },
+        { id: 'live', type: 'button', x: 14, y: 126, w: 238, h: 98, label: () => (app.state.fluoro ? '■ STOP LIVE' : '▶ LIVE'), size: 32,
+          color: '#5a2420', activeColor: '#d0452f', onPress: () => app.toggleLive(), active: () => app.state.fluoro },
+        { id: 'inst', type: 'button', x: 260, y: 126, w: 300, h: 98, label: () => (app.state.instant ? 'Instant C-arm ON' : 'Instant C-arm OFF'), size: 28,
+          onPress: () => app.toggleInstant(), active: () => app.state.instant },
       ],
     });
-    this.panel.mesh.position.set(0, Y0 - S / 2 - 0.13, 0.03);
+    this.panel.mesh.position.set(0, Y0 - S / 2 - 0.185, 0.03);
     this.panel.mesh.rotation.x = -0.25;
     this.root.add(this.panel.mesh);
 

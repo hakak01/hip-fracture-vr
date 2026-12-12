@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadAssets } from './assets.js?v=petct2';
 import { buildRoom, buildSideFurniture, TABLE_TOP } from './room.js';
 import { Patient } from './patient.js';
-import { CArm } from './carm.js';
+import { CArm, PRESETS } from './carm.js';
 import { DRR } from './drr.js';
 import { Monitor } from './monitor.js';
 import { Panel } from './panel.js';
@@ -26,7 +26,7 @@ const ASSETS = 'assets/ct/';
 
 const app = {
   state: { side: 'right', skinOn: true, skinOpacity: 1, invert: false, busy: null, live: null, inVR: false, muscles: true,
-    laser: true, shots: 0, seconds: 0, drill: 0 },
+    laser: true, fluoro: false, instant: false, shots: 0, seconds: 0, drill: 0 },
   scoreText: [],
 };
 const hud = new HUD(app);
@@ -89,13 +89,21 @@ app.shoot = view => {
   app.state.busy = key;
   refresh();
   if (key === 'HERE') expose();
+  else if (app.state.instant) { carm.set(PRESETS[key]); expose(); } // no swing: jump straight there
   else carm.moveTo(key, expose);
 };
 
+/** LIVE fluoroscopy: keeps taking images where the C-arm is, until pressed again. */
+app.toggleLive = () => {
+  app.state.fluoro = !app.state.fluoro;
+  if (app.state.fluoro) { sounds.beep(); app.shoot(); }
+  refresh();
+};
+/** Instant C-arm: AP / LAT / MOD LAT jump at once, no swinging. */
+app.toggleInstant = () => { app.state.instant = !app.state.instant; refresh(); };
+
 function expose() {
-  app.state.shots++;
-  app.state.seconds += 0.4;
-  sounds.beep();
+  if (!app.state.fluoro) { app.state.shots++; app.state.seconds += 0.4; sounds.beep(); }
   carm.beam.visible = true;
   sim.matrixP(drr.fragments[0].matrix);
   sim.matrixD(drr.fragments[1].matrix);
@@ -141,6 +149,7 @@ function imageDone(screen) {
   hud.showImage(screen, drr.canvases[screen], screen);
   refresh();
   if (queue.length) { const k = queue.shift(); app.shoot(k === 'HERE' ? undefined : k); }
+  else if (app.state.fluoro) app.shoot(); // live: next frame straight away
 }
 
 app.toggleInvert = () => {
@@ -726,6 +735,7 @@ async function start() {
       if (controlPanel.mesh.visible) controlPanel.draw();
     }
     carm.update(dt);
+    if (app.state.fluoro) app.state.seconds += dt; // live screening time
     drr.tick();
     renderer.render(scene, camera);
   });
