@@ -21,6 +21,7 @@ import { Sounds } from './audio.js';
 import { RodCalib } from './calib.js';
 import { ToolCal } from './toolcal.js';
 import { scoreWire, scoreLines } from './score.js';
+import { BoneInspect } from './inspect.js';
 
 const ASSETS = 'assets/ct/';
 
@@ -540,7 +541,8 @@ function makeGrabbables() {
   };
   app.drillGrab = drill;
   app.guideGrab = guide;
-  return [foot, pin, ring, bar, guide, drill, ...tools.grabbables()];
+  app.inspect = new BoneInspect(patient, scene);
+  return [foot, pin, ring, bar, guide, drill, ...tools.grabbables(), app.inspect.grabbable()];
 }
 
 /** guide sleeve entry, wire tail and wire direction in the world */
