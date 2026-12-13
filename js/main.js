@@ -493,7 +493,7 @@ function makeGrabbables() {
     move: (pose, s) => {
       if (!drill.snapped) {
         // free in the hand: hold it by the handle
-        const c = toolcal.heldMatrix('dhs', s); // calibrated real wire: loaded wire on it, its length
+        const c = toolcal.heldMatrix('dhs', s, true); // calibrated real wire (either hand): loaded wire on it, its length
         const L = c ? c.len : WIRE_LEN / 1000;
         if (c) new THREE.Matrix4().compose(pose.pos, pose.quat, new THREE.Vector3(1, 1, 1)).multiply(c.m)
           .multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.065 + L)).decompose(dhs.drill.position, dhs.drill.quaternion, dhs.drill.scale);

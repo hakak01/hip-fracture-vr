@@ -36,10 +36,10 @@
 - Dec 2026: Look: leg skin has soft blotches + faint veins (made in code, warmer colour). Foot holder: L-shaped padded boot (leg sleeve, rounded heel bend, upright foot part, padded rims, flat dark Velcro straps incl. diagonal ankle strap, metal D-rings), sole plate. Boot now joined to a traction frame (bar from sole → clamp → upright post → leg spar from a pivot near the perineal post → caster leg to floor); frame follows the foot. Old fixed room spar removed.
 
 - Dec 2026: VR foot balls (js/handles.js): 3 white balls on white lines by the boot. Grip + slide: straight line under calf = traction (0–60 mm), arc over boot = int/ext rotation (±60°), arc beside boot = abd/add (−20…30°). Drive the browser foot sliders; buzz at line ends. VR + MR. Fix: lines now follow the boot (rotation ball stays on boot top, abd arc = real swing about the hip); tested in browser, no errors.
-- Dec 2026: DHS power drill remodelled from photo: black cannulated drill, blue band, silver wire attachment + bent lever, slanted grip, 2 triggers, battery.
+- Dec 2026: DHS power drill remodelled from photo: black cannulated drill, blue band, silver wire attachment + bent lever, slanted grip, 2 triggers, battery. Drill picked up in either hand now puts its wire along the rod, tip at the real wire tip (DHS profile).
 
 ## Current task
-Quest: check new drill look on tray / in hand (wire still exits at the nose?).
+Quest: grab drill from tray (either hand): wire along rod, tip at real tip? Check drill look.
 Quest: test the 3 white foot balls (easy to grab? right direction? balls in a good place vs image?).
 Quest: check new leg skin, boot + traction frame (follows foot when pulled/turned?). Still smooth?
 Quest: test PFN wire Hand / Trigger modes (angle lock at 2 mm, speeds, B/Y back).
