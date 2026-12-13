@@ -78,34 +78,48 @@ export class FractureView {
   buildBoot() {
     // padded traction boot over the foot (the foot points distally and is cut by the scan edge; the boot covers it)
     const s = this.sim, f = s.foot, h = s.heel;
-    this.bootMat = new THREE.MeshStandardMaterial({ color: 0x1e2226, roughness: 0.85 });
-    const strapMat = new THREE.MeshStandardMaterial({ color: 0x2c3237, roughness: 0.95 });
-    const buckleMat = new THREE.MeshStandardMaterial({ color: 0x8d969c, roughness: 0.4, metalness: 0.5 });
+    this.bootMat = new THREE.MeshStandardMaterial({ color: 0x3a3e42, roughness: 0.55 });
+    const strapMat = new THREE.MeshStandardMaterial({ color: 0x141618, roughness: 0.95, side: THREE.DoubleSide });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0x4a4e52, roughness: 0.8 });
+    const buckleMat = new THREE.MeshStandardMaterial({ color: 0xb4bcc2, roughness: 0.3, metalness: 0.8 });
     const frameMat = new THREE.MeshStandardMaterial({ color: 0x3a3f44, roughness: 0.5, metalness: 0.6 });
     const g = new THREE.Group();
-    // foot points up (+y), sole faces the foot end (+z); heel at h, forefoot towards f and beyond
-    const x = f.x, yb = h.y - 15, yt = f.y + 160, cyy = (yb + yt) / 2, zc = h.z - 10, sz = h.z + 48;
-    const add = (geo, mat, px, py, pz, rx = 0) => {
-      const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.rotation.x = rx; g.add(m); return m;
+    // L-shaped boot: sleeve round the lower leg (along z), rounded heel bend, foot part standing up (+y);
+    // sole faces the foot end (+z)
+    const x = f.x, yb = h.y - 15, yt = f.y + 160, cyy = (yb + yt) / 2, sz = h.z + 48;
+    const ya = h.y + 40, zf = h.z - 15, R = 75, r = 70, rl = 66;
+    const add = (geo, mat, px, py, pz, rx = 0, parent = g) => {
+      const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.rotation.x = rx; parent.add(m); return m;
     };
-    // rounded padded shell standing up along the foot
-    const box = add(new THREE.CapsuleGeometry(68, yt - yb - 136, 6, 16), this.bootMat, x, cyy, zc + 4);
-    box.scale.x = 1.08;
-    // padding that fills the gap between the shell and the sole plate (covers the toes)
-    add(new THREE.BoxGeometry(175, yt - yb - 40, sz - zc + 6), this.bootMat, x, cyy + 10, (zc + sz) / 2);
-    // ankle cuff round the lower leg, soft rim at its top
-    add(new THREE.CylinderGeometry(64, 60, 90, 20, 1, true), this.bootMat, x, h.y + 40, zc - 60, Math.PI / 2);
-    add(new THREE.TorusGeometry(62, 8, 8, 24), this.bootMat, x, h.y + 40, zc - 105);
-    // heel cup
-    add(new THREE.SphereGeometry(55, 14, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), this.bootMat, x, yb + 50, zc);
-    // Velcro straps with buckles: two across the foot, one round the ankle
-    for (const dy of [0.45, 0.75]) {
-      const y = yb + dy * (yt - yb);
-      add(new THREE.TorusGeometry(71, 8, 6, 28), strapMat, x, y, zc, Math.PI / 2).scale.set(1, 1, 1.5);
-      add(new THREE.BoxGeometry(26, 20, 12), buckleMat, x - 74, y, zc - 10);
-    }
-    add(new THREE.TorusGeometry(67, 8, 6, 28), strapMat, x, h.y + 40, zc - 60).scale.set(1, 1, 1.5);
-    add(new THREE.BoxGeometry(12, 26, 20), buckleMat, x - 68, h.y + 40, zc - 60);
+    // foot part (open tube) with padded rim and a dark lining over the toes
+    const footLen = yt - (ya + R);
+    const box = add(new THREE.CylinderGeometry(r, r, footLen, 32, 1, true), this.bootMat, x, ya + R + footLen / 2, zf);
+    add(new THREE.TorusGeometry(r, 9, 10, 32), rimMat, x, yt, zf, Math.PI / 2);
+    add(new THREE.CircleGeometry(r, 32), strapMat, x, yt - 2, zf, -Math.PI / 2);
+    // heel bend: quarter torus from the leg sleeve to the foot part
+    const bend = new THREE.Group();
+    bend.position.set(x, ya + R, zf - R);
+    bend.rotation.y = -Math.PI / 2;
+    add(new THREE.TorusGeometry(R, r, 16, 32, Math.PI / 2), this.bootMat, 0, 0, 0, 0, bend).rotation.z = -Math.PI / 2;
+    g.add(bend);
+    // leg sleeve with padded rim at its open end
+    const legLen = 120;
+    add(new THREE.CylinderGeometry(rl, r, legLen, 32, 1, true), this.bootMat, x, ya, zf - R - legLen / 2, -Math.PI / 2);
+    add(new THREE.TorusGeometry(rl, 9, 10, 32), rimMat, x, ya, zf - R - legLen);
+    // padding between the shell and the sole plate (hides the toes)
+    add(new THREE.CapsuleGeometry(60, yt - yb - 150, 6, 16), this.bootMat, x, cyy + 2, (zf + sz) / 2).scale.set(1.5, 1, 0.85);
+    // flat Velcro straps with metal D-rings on the outer side
+    const strap = (px, py, pz, rx, rad) => {
+      add(new THREE.CylinderGeometry(rad + 4, rad + 4, 40, 40, 1, true), strapMat, px, py, pz, rx);
+      const ring = add(new THREE.TorusGeometry(9, 2.2, 8, 16), buckleMat, px - rad - 5, py, pz, rx);
+      ring.rotation.y = Math.PI / 2;
+    };
+    strap(x, ya + R + footLen * 0.35, zf, 0, r);
+    strap(x, ya + R + footLen * 0.75, zf, 0, r);
+    strap(x, ya, zf - R - legLen * 0.45, Math.PI / 2, (r + rl) / 2);
+    // diagonal strap over the ankle (middle of the bend)
+    const c45 = Math.SQRT1_2 * R;
+    strap(x, ya + R - c45, zf - R + c45, Math.PI / 4, r);
     // sole plate + traction bar out of its lower part + clamp block (all move with the foot)
     add(new THREE.BoxGeometry(135, yt - yb + 20, 12), frameMat, x, cyy, sz);
     add(new THREE.BoxGeometry(60, 40, 30), frameMat, x, yb + 60, sz + 20);
