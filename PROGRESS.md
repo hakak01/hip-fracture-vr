@@ -36,8 +36,10 @@
 - Dec 2026: Look: leg skin has soft blotches + faint veins (made in code, warmer colour). Foot holder: L-shaped padded boot (leg sleeve, rounded heel bend, upright foot part, padded rims, flat dark Velcro straps incl. diagonal ankle strap, metal D-rings), sole plate. Boot now joined to a traction frame (bar from sole → clamp → upright post → leg spar from a pivot near the perineal post → caster leg to floor); frame follows the foot. Old fixed room spar removed.
 
 - Dec 2026: VR foot balls (js/handles.js): 3 white balls on white lines by the boot. Grip + slide: straight line under calf = traction (0–60 mm), arc over boot = int/ext rotation (±60°), arc beside boot = abd/add (−20…30°). Drive the browser foot sliders; buzz at line ends. VR + MR. Fix: lines now follow the boot (rotation ball stays on boot top, abd arc = real swing about the hip); tested in browser, no errors.
+- Dec 2026: DHS power drill remodelled from photo: black cannulated drill, blue band, silver wire attachment + bent lever, slanted grip, 2 triggers, battery.
 
 ## Current task
+Quest: check new drill look on tray / in hand (wire still exits at the nose?).
 Quest: test the 3 white foot balls (easy to grab? right direction? balls in a good place vs image?).
 Quest: check new leg skin, boot + traction frame (follows foot when pulled/turned?). Still smooth?
 Quest: test PFN wire Hand / Trigger modes (angle lock at 2 mm, speeds, B/Y back).
@@ -45,8 +47,7 @@ Quest: In hand → Curved awl: awl tip at real rod tip? Bend direction OK (Tool 
 Quest: test bone inspect ring: easy to grab? Snap back OK? Wires/awl come out with bones?
 Quest: test "In hand" button: tool sits on real rod? Curved awl tip pushes bone, shows on AP/lateral? Calibrate Schanz profile.
 Quest: test LIVE (smooth enough? image rate OK?) and Instant C-arm.
-Quest: retest block calibration: table/patient level now? Table + C-arm lower, near real floor? Box on femur at GT? AP/lateral X-ray show hip?
-Quest: test block calibration (numbers within ~5 mm / 3°?). Is GT tip in the right place on the block?
+Quest: retest block calibration: table/C-arm level, near real floor? Box on femur, GT tip right? Numbers within ~5 mm / 3°?
 Quest: check held awl / entry wire / DHS drill wire sit on the real tool. Test fine-tune drag (other hand trigger) + arrows/ring. Maybe later: half-speed drag for precision.
 Test Tool calib on Quest (MR): Pivot, Axis, Wobble, Touch test. "Calibrate rod" button kept.
 

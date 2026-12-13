@@ -131,20 +131,68 @@ export class DHS {
     this.wireMesh = wg;
 
     // power drill (world, metres); the wire is drawn on it when loaded
+    // cordless cannulated power drill (look from a reference photo): black body, blue band,
+    // silver wire attachment with bent lever, slanted grip, battery. Wire exits at z = -0.065.
     const drill = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.07, 0.17), new THREE.MeshStandardMaterial({ color: 0x2f6db5, roughness: 0.5 }));
-    body.position.z = 0.06;
-    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.13, 0.05), new THREE.MeshStandardMaterial({ color: 0x23272b, roughness: 0.7 }));
-    handle.position.set(0, -0.09, 0.1);
-    const batt = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.035, 0.09), new THREE.MeshStandardMaterial({ color: 0x40474d, roughness: 0.6 }));
-    batt.position.set(0, -0.17, 0.1);
-    const chuck = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.014, 0.04, 14), steel);
-    chuck.rotation.x = Math.PI / 2;
-    chuck.position.z = -0.045;
+    const black = new THREE.MeshStandardMaterial({ color: 0x1d1e20, roughness: 0.42, metalness: 0.1 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x3b3e42, roughness: 0.5, metalness: 0.3 });
+    const blue = new THREE.MeshStandardMaterial({ color: 0x1f5fa8, roughness: 0.4 });
+    const silver = new THREE.MeshStandardMaterial({ color: 0xc6cacf, metalness: 0.55, roughness: 0.3 });
+    const lathe = (pts, mat) => {                    // [r, z] profile turned about the wire axis
+      const g = new THREE.LatheGeometry(pts.map(([r, z]) => new THREE.Vector2(r, z)), 24);
+      g.rotateX(Math.PI / 2);
+      return new THREE.Mesh(g, mat);
+    };
+    const side = (shape, w, bev, mat) => {           // (z, y) outline, extruded across x
+      const g = new THREE.ExtrudeGeometry(shape, { depth: w, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 10 });
+      g.translate(0, 0, -w / 2); g.rotateY(-Math.PI / 2);
+      return new THREE.Mesh(g, mat);
+    };
+    const nose = lathe([[0.002, -0.066], [0.006, -0.064], [0.009, -0.056], [0.0105, -0.044], [0.0135, -0.041],
+      [0.0135, -0.031], [0.0105, -0.029], [0.0115, -0.019], [0.0155, -0.015], [0.0155, -0.004], [0.002, -0.004]], silver);
+    const coupling = lathe([[0.012, -0.005], [0.018, -0.002], [0.019, 0.004], [0.019, 0.026], [0.012, 0.026]], dark);
+    const motor = lathe([[0.016, 0.024], [0.0225, 0.028], [0.024, 0.034], [0.024, 0.07], [0.016, 0.07]], black);
+    const band = lathe([[0.0245, 0.048], [0.0262, 0.05], [0.0262, 0.06], [0.0245, 0.062]], blue);
+    const bs = new THREE.Shape();                    // rear hump + slanted pistol grip
+    bs.moveTo(0.066, 0.023);
+    bs.lineTo(0.13, 0.029);
+    bs.quadraticCurveTo(0.176, 0.032, 0.176, 0.0);
+    bs.quadraticCurveTo(0.176, -0.03, 0.15, -0.034);
+    bs.lineTo(0.156, -0.122);
+    bs.lineTo(0.108, -0.122);
+    bs.lineTo(0.09, -0.04);
+    bs.quadraticCurveTo(0.08, -0.024, 0.066, -0.023);
+    bs.closePath();
+    const body = side(bs, 0.04, 0.007, black);
+    const bt = new THREE.Shape();                    // battery pack, rounded
+    bt.moveTo(0.09, -0.12); bt.lineTo(0.158, -0.12);
+    bt.quadraticCurveTo(0.166, -0.12, 0.166, -0.13); bt.lineTo(0.166, -0.166);
+    bt.quadraticCurveTo(0.166, -0.176, 0.156, -0.176); bt.lineTo(0.094, -0.176);
+    bt.quadraticCurveTo(0.084, -0.176, 0.084, -0.166); bt.lineTo(0.084, -0.13);
+    bt.quadraticCurveTo(0.084, -0.12, 0.09, -0.12);
+    const batt = side(bt, 0.046, 0.007, new THREE.MeshStandardMaterial({ color: 0x141517, roughness: 0.55 }));
+    const seam = new THREE.Mesh(new THREE.BoxGeometry(0.061, 0.003, 0.084), dark);
+    seam.position.set(0, -0.121, 0.125);
+    const trig1 = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.012, 0.02), dark);
+    trig1.position.set(0, -0.048, 0.086);
+    const trig2 = trig1.clone(); trig2.position.set(0, -0.068, 0.09);
+    const btnG = new THREE.CylinderGeometry(0.008, 0.008, 0.004, 16); btnG.rotateZ(Math.PI / 2);
+    const btnL = new THREE.Mesh(btnG, dark); btnL.position.set(0.0275, -0.012, 0.115);
+    const btnR = btnL.clone(); btnR.position.x = -0.0275;
+    const rearG = new THREE.CylinderGeometry(0.0045, 0.0045, 0.012, 12); rearG.rotateX(Math.PI / 2);
+    const rear = new THREE.Mesh(rearG, silver); rear.position.set(0, 0.004, 0.18);   // cannulation exit
+    const lever = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+      [-0.008, -0.024], [-0.02, -0.024], [-0.05, -0.024], [-0.066, -0.02], [-0.08, -0.008], [-0.1, -0.004], [-0.106, -0.012]
+    ].map(([y, z]) => new THREE.Vector3(0, y, z))), 32, 0.0038, 8), silver);
+    lever.scale.x = 0.45;                            // flat bent bar under the attachment
+    const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.012, 0.014), silver);
+    clamp.position.set(0, -0.01, -0.024);
+    const chuck = new THREE.Group();
+    chuck.add(nose, coupling, motor, band, rear, lever, clamp);
     const loaded = new THREE.Mesh(new THREE.CylinderGeometry(0.00125, 0.00125, WIRE_LEN / 1000, 8), steel);
     loaded.rotation.x = Math.PI / 2;
     loaded.position.z = -0.065 - WIRE_LEN / 2000;
-    drill.add(body, handle, batt, chuck, loaded);
+    drill.add(body, batt, seam, trig1, trig2, btnL, btnR, chuck, loaded);
     this.drill = drill;
     this.drillWire = loaded;
     this.drillMat = body.material;
