@@ -28,6 +28,7 @@ Millimetres, +x patient left, +y anterior, +z inferior, origin midway between
 the femoral head centres. Data is a right hip; left is shown by mirroring.
 
 # File map
+- `PLAN.md` — plan for the current big feature (now: PFNA-II curved awl).
 - `index.html` — menu page, one button per simulator.
 - `trainer.html`, `css/` — VR trainer page and styles.
 - `js/main.js` — trainer start-up (guess from name).

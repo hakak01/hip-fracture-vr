@@ -33,6 +33,7 @@
 - Dec 2026: C-arm restyled like user's photo: thick silver C + blue cable, dark detector drum with silver rim, round tube, light cart with rounded front, blue stripe, keypad, grey base, wheels, tan brake. Same sizes/moves.
 
 ## Current task
+NEW: PFNA-II cannulated curved awl with bone-cutting physics. Plan in PLAN.md, waiting for user OK + awl photo/sizes. Don't code before OK.
 Quest: new C-arm look OK vs your photo? Anything to change (colours, size)?
 Quest: boot straight now, foot fully inside (no skin showing)? Ankle looks natural? Rotation ball in middle of boot top, still turns the leg right?
 Quest: buttock/hip side rounder now (view from side, like your photo)? Still lumpy anywhere? Load time OK?
@@ -47,8 +48,7 @@ Quest: test bone inspect ring: easy to grab? Snap back OK? Wires/awl come out wi
 Quest: test "In hand" button: tool sits on real rod? Curved awl tip pushes bone, shows on AP/lateral? Calibrate Schanz profile.
 Quest: test LIVE (smooth enough? image rate OK?) and Instant C-arm.
 Quest: retest block calibration: table/C-arm level, near real floor? Box on femur, GT tip right? Numbers within ~5 mm / 3°?
-Quest: check held awl / entry wire / DHS drill wire sit on the real tool. Test fine-tune drag (other hand trigger) + arrows/ring. Maybe later: half-speed drag for precision.
-Test Tool calib on Quest (MR): Pivot, Axis, Wobble, Touch test. "Calibrate rod" button kept.
+Quest: held awl / entry wire / DHS wire on the real tool? Fine-tune drag + arrows/ring. Tool calib (MR): Pivot, Axis, Wobble, Touch test.
 
 ## Known bugs
 - Muscle settings only partly retuned for the new CT.
