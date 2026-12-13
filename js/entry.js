@@ -25,7 +25,7 @@ export class EntryWire {
     this.sl = { ml: 0, ap: 0, tml: 0, tap: 0 };
     this.rel = new THREE.Matrix4(); // wire pose in the proximal fragment's rest frame (mm)
     this.sdf = sim.sdfP;
-    this.mode = 'hand';   // VR wire in bone: 'hand' = moves with the hand, 'trigger' = trigger drills it in
+    this.mode = 'trigger'; // VR wire in bone: 'hand' = moves with the hand, 'trigger' = trigger drills it in
     this.lock = null;     // { rel, u, depth, hand0, d0 }: wire held by the bone (proximal rest frame, mm)
     this.huAt = null;     // set by main: CT value at a rest-frame point
     this.fb = null;       // set by main: (controller, load 0..1, drilling) for sound and vibration
@@ -44,7 +44,10 @@ export class EntryWire {
       g.updateMatrixWorld();
       const rel = toP.clone().multiply(g.matrixWorld);
       const tip = this.it.tip.clone().applyMatrix4(rel);
-      if (this.sdf.sample(tip) > -LOCK) return;
+      const d = this.sdf.sample(tip);
+      // trigger mode: pulling the trigger with the tip on the bone (within 3 mm) locks the angle and starts drilling
+      const start = this.mode === 'trigger' && d < 3 && xr.trigger(s) > 0.05;
+      if (d > -LOCK && !start) return;
       const u = tip.clone().sub(new THREE.Vector3().applyMatrix4(rel)).normalize(); // handle → tip
       this.lock = { rel, u, depth: LOCK, hand0: null, d0: LOCK };
       xr.pulse(s, 0.8, 60);

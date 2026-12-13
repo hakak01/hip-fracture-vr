@@ -25,7 +25,7 @@
 - Dec 2026: Curved awl: pointed tip (like PFNA awl) sits exactly at real rod tip; bent part, then shaft along the rod. Not yet awl-calibrated = uses DHS rod calibration.
 - Dec 2026: Bone inspect (js/inspect.js): blue ring over distal thigh. VR grip = lift a copy of pelvis + femur out (real ones hidden), move/turn freely, let go = stays in air. Bring back within 12 cm of body = snaps back.
 - Dec 2026: Bone inspect: Schanz pin, angle guide, DHS wire, PFN entry wire in bone, and a held awl / entry wire whose tip touches bone (≤5 mm) now come out with the bones.
-- Dec 2026: PFN entry wire in VR: free on the bone surface (angle follows hand); once tip is 2 mm in bone the angle is locked, only in/out. VR panel button "PFN wire: Hand / Trigger": Hand = wire moves with hand; Trigger = harder pull drills faster, slower in hard bone, B/Y pulls back. Pull out fully = free again. Let go in bone = stays. Also in "In hand" list (PFN wire).
+- Dec 2026: PFN entry wire in VR: free on the bone surface (angle follows hand); once tip is 2 mm in bone the angle is locked, only in/out. VR panel button "PFN wire: Hand / Trigger": Hand = wire moves with hand; Trigger = harder pull drills faster, slower in hard bone, B/Y pulls back. Pull out fully = free again. Let go in bone = stays. Also in "In hand" list (PFN wire). Fix: Trigger is now the default; trigger with tip on bone surface (≤3 mm) locks angle and drills in (no hand push needed).
 - Dec 2026: Look: leg skin has soft blotches + faint veins (made in code, warmer colour). Foot holder: L-shaped padded boot (leg sleeve, rounded heel bend, upright foot part, padded rims, flat dark Velcro straps incl. diagonal ankle strap, metal D-rings), sole plate. Boot now joined to a traction frame (bar from sole → clamp → upright post → leg spar from a pivot near the perineal post → caster leg to floor); frame follows the foot. Old fixed room spar removed.
 - Dec 2026: VR foot balls (js/handles.js): 3 white balls on white lines by the boot. Grip + slide: straight line under calf = traction (0–60 mm), arc over boot = int/ext rotation (±60°), arc beside boot = abd/add (−20…30°). Drive the browser foot sliders; buzz at line ends. VR + MR. Fix: lines now follow the boot (rotation ball stays on boot top, abd arc = real swing about the hip); tested in browser, no errors.
 - Dec 2026: DHS power drill remodelled from photo: black cannulated drill, blue band, silver wire attachment + bent lever, slanted grip, 2 triggers, battery. Drill picked up in either hand now puts its wire along the rod, tip at the real wire tip (DHS profile).
@@ -36,7 +36,7 @@ Quest: thigh incl. back of thigh normal now? Bone showing anywhere? Load OK? Bac
 Quest: grab drill from tray (either hand): wire along rod, tip at real tip? Check drill look.
 Quest: test the 3 white foot balls (easy to grab? right direction? balls in a good place vs image?).
 Quest: check new leg skin, boot + traction frame (follows foot when pulled/turned?). Still smooth?
-Quest: test PFN wire Hand / Trigger modes (angle lock at 2 mm, speeds, B/Y back).
+Quest: PFN wire: tip on bone, pull trigger → wire drills in by itself, hand still? Speed OK? B/Y back? Hand mode still works?
 Quest: In hand → Curved awl: awl tip at real rod tip? Bend direction OK (Tool calib → Awl → curve X/Y to turn it)?
 Quest: test bone inspect ring: easy to grab? Snap back OK? Wires/awl come out with bones?
 Quest: test "In hand" button: tool sits on real rod? Curved awl tip pushes bone, shows on AP/lateral? Calibrate Schanz profile.
