@@ -43,12 +43,10 @@ Quest: buttock/hip side rounder now (view from side, like your photo)? Still lum
 Quest: test Biplane (monitor strip, bottom right): both screens update? Live smooth enough with 2 images?
 Quest: thigh incl. back of thigh normal now? Bone showing anywhere? Load OK? Back of thigh round? Groin/pelvis still lumpy.
 Quest: grab drill from tray (either hand): wire along rod, tip at real tip? Check drill look.
-Quest: test the 3 white foot balls (easy to grab? right direction? balls in a good place vs image?).
-Quest: check new leg skin, boot + traction frame (follows foot when pulled/turned?). Still smooth?
+Quest: 3 white foot balls (easy to grab? right way?); leg skin, boot + traction frame follow foot?
 Quest: PFN wire: tip on bone, pull trigger → wire drills in by itself, hand still? Speed OK? B/Y back? Hand mode still works?
 Quest: In hand → Curved awl: awl tip at real rod tip? Bend direction OK (Tool calib → Awl → curve X/Y to turn it)?
-Quest: test bone inspect ring: easy to grab? Snap back OK? Wires/awl come out with bones?
-Quest: test "In hand" button: tool sits on real rod? Calibrate Schanz profile. Test LIVE + Instant C-arm.
+Quest: bone inspect ring (grab, snap back, wires come out?); "In hand" on real rod, Schanz profile, LIVE + Instant C-arm.
 Quest: retest block calibration: table/C-arm level, near real floor? Box on femur, GT tip right? Numbers within ~5 mm / 3°?
 Quest: held awl / entry wire / DHS wire on the real tool? Fine-tune drag + arrows/ring. Tool calib (MR): Pivot, Axis, Wobble, Touch test.
 
