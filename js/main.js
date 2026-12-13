@@ -694,6 +694,7 @@ async function start() {
   tools.onEntryMove = (pose, s) => entry.holdMove(pose, s, xr, frameDt);
   awlCut = new AwlCut(tools, fracView, sim, entry.gt); // awl cuts bone, stops at cortex (PLAN.md step 2)
   awlCut.huAt = p => dhs.huAt(p);
+  awlCut.wire = () => entry.axis(); // over-the-wire mode (step 3c)
   awlCut.fb = (s, load, moving) => {
     if (moving) { drillingNow = true; sounds.drill(true, load); }
     xr.pulse(s, 0.1 + 0.7 * load, 30);
@@ -839,6 +840,7 @@ start().catch(err => {
 window.__app = app;
 Object.defineProperty(window, "__drr", { get: () => drr });
 Object.defineProperty(window, "__patient", { get: () => patient });
+Object.defineProperty(window, "__awl", { get: () => ({ awlCut, entry, tools }) });
 Object.defineProperty(window, "__vr", { get: () => ({ rig, controlPanel, reductionPanel, monitor, renderer, fracView, tools, camera, controls, xr }) });
 Object.defineProperty(window, "__sim", { get: () => sim });
 Object.defineProperty(window, "__dhs", { get: () => dhs });

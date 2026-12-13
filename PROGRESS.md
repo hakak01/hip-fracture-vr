@@ -31,8 +31,10 @@
 - Dec 2026: Awl step 2 (AwlCut in js/awl.js): tip 2 mm in bone = angle locked, only in/out. Bone hardness from CT (density²); push must beat the bone: soft GT/canal easy, cortex stops it. Lags behind hand, red line = gap. 1 mm cut grid: tunnel stays easy. Pull back = out, free again. Let go in bone = stays, moves with head fragment, shows on X-ray. Browser test: enters at GT, stops at cortex ~106 mm.
 - Dec 2026: Awl step 3a (twisting): in bone, wrist roll about the shaft turns the awl (slower in hard bone); bent tip sweeps and cuts a wider hole; twisting makes pushing easier in cancellous bone, cortex still stops it. Crunch + buzz while turning. Fix: hardness now read just ahead of the cut (before, it read bone already cut, so cortex barely stopped it). Browser test (fake bone): gentle push stops at 28 mm, with twist 36 mm; hard push stops at cortex either way. Trainer loads, no errors.
 - Dec 2026: Awl step 3b (steering): awl goes where its bent tip points, so turn the handle to aim the bend, then push (before: always the first direction). Glancing off hard cortex, tip slides toward softer bone (canal). Fake-bone test: turned 180° = path goes the other way; side cortex wall = slides along it; cortex ahead = stops. Trainer loads, no errors.
+- Dec 2026: Awl step 3c (over the wire): PFN entry wire left in bone → bring awl tip within 8 mm of the wire, pointing along it (±20°) → snaps on (small buzz). Then only slides in/out and turns about the wire (no steering); stops at the wire tip. Move away > 15 mm / 30° = comes off. Browser test: snaps, comes off, goes in to wire tip (40 mm), stays on wire while twisting.
 
 ## Current task
+Quest: awl over wire: put PFN wire in GT, let go. Grab awl, bring tip onto wire top → snaps (buzz)? Push → slides down wire, stops at wire tip? Twist OK? Pull away → comes off?
 Quest: awl steering: in GT, turn handle so bend points medial, push → path goes medial? Turn back → goes lateral? Hits side cortex → slides along into canal (not through)?
 Quest: awl twist: in GT, turn wrist back and forth — awl turns? Goes deeper more easily? Crunch/buzz? Still stops at cortex (stops sooner than before = fix)?
 Quest: awl step 2: push awl into GT tip. Goes in? Speed/resistance OK? Stops at cortex? Red line when hand goes ahead? Buzz + sound? Let go = stays? Pull back = comes out?
@@ -55,6 +57,6 @@ Quest: held awl / entry wire / DHS wire on the real tool? Fine-tune drag + arrow
 - After "Place on table", C-arm/monitor bases may float or sink if real table height ≠ 92 cm.
 
 ## Next step
-Awl step 3c (PLAN.md): over-the-wire mode (awl slides on PFN entry wire).
+Awl step 4 (PLAN.md): levering moves fragments; crack + perforation warnings.
 Quest: Tool calib → DHS wire → Pivot, Axis, Wobble, Touch test. Report numbers. Then block calibration, haptics.
 Test entry wire on Quest. Then PFN: entry awl, entry-point scoring (tip / medial / lateral of GT), menu button. Other ideas: keep C-arm/monitor on real floor after placing; save menu positions.

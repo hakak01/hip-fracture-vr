@@ -172,6 +172,15 @@ export class EntryWire {
     g.matrixWorldNeedsUpdate = true;
   }
 
+  /** placed wire in the proximal rest frame (mm): tip, top end, u = into bone; null if not placed */
+  axis() {
+    const it = this.it;
+    if (!it.placed) return null;
+    const tip = it.tip.clone().applyMatrix4(this.rel);
+    const top = new THREE.Vector3(0, 0, it.tip.z + it.len).applyMatrix4(this.rel);
+    return { tip, top, u: tip.clone().sub(top).normalize() };
+  }
+
   /** steel in the beam (patient frame, mm) */
   metal(out) {
     const it = this.it;

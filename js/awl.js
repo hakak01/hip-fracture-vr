@@ -1,4 +1,4 @@
-// PFNA-II cannulated curved awl (PLAN.md). Step 1: real shape. Step 2: cuts bone (AwlCut). Step 3a: twisting. 3b: steering.
+// PFNA-II cannulated curved awl (PLAN.md). Step 1: real shape. Step 2: cuts bone (AwlCut). Step 3a: twisting. 3b: steering. 3c: over the wire.
 // Sizes: Ø 14 mm head, 3.2 mm cannulation (NCT07648719; Synthes 14 mm cannulated awl 03.010.041),
 // cutting point with 3 flutes, Ø 10 mm shaft, T-handle in the bend plane (tells where the tip points).
 // Tool frame (mm): tip at origin, +z from the tip up the shaft to the handle.
@@ -87,7 +87,12 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // (twisting back and forth averages out = straight on). Glancing off hard bone (cortex), the tip slides
 // toward the softer side (canal). Hardness for sliding is raw CT, not the awl's own cut.
 const SLIDE = 0.4; // sideways slide per unit hardness difference across the tip
-const GRID = { half: 45, up: 25, down: 150 }; // cut grid around the trochanter tip (mm)
+const GRID = { half: 45, up: 25, down: 150 };
+// Step 3c: over the wire (PFNA-II guide: slide the cannulated awl over the 3.2 mm entry wire). Tip near the
+// placed wire and pointing along it = snaps on: tip on the wire, bent tip along it; it only slides in / out
+// and turns about the wire, no steering. Stops at the wire tip (end of the rail).
+const RAIL_ON = 8, RAIL_OFF = 15;          // mm: tip to wire, snap on / come off
+const RAIL_ANG = Math.cos(20 * Math.PI / 180), RAIL_ANG_OFF = Math.cos(30 * Math.PI / 180); // cut grid around the trochanter tip (mm)
 
 export class AwlCut {
   constructor(tools, fracView, sim, gt) {
@@ -97,6 +102,8 @@ export class AwlCut {
     this.lock = null;  // { rel, u, tip0, depth }
     this.huAt = null;  // set by main: CT value at a rest-frame point
     this.fb = null;    // set by main: (controller, load 0..1, moving)
+    this.wire = null;  // set by main: () => placed entry wire { tip, top, u } (rest frame) or null
+    this.rail = false; // awl in the hand is on the wire
     const n = this.n = [2 * GRID.half, 2 * GRID.half, GRID.up + GRID.down];
     this.o = new THREE.Vector3(gt.x - GRID.half, gt.y - GRID.half, gt.z - GRID.up);
     this.cut = new Uint8Array(n[0] * n[1] * n[2]);
@@ -134,12 +141,14 @@ export class AwlCut {
     P.updateWorldMatrix(true, false);
     g.updateMatrixWorld();
     const toP = P.matrixWorld.clone().invert(), rel = toP.clone().multiply(g.matrixWorld);
-    const h = this.tipOf(rel);
+    let h = this.tipOf(rel), W = null;
     if (!this.lock) {
+      W = this.onRail(h, rel, s, xr);
+      if (W) { h = this.tipOf(rel); this.pose(g, rel); }
       if (this.sdf.sample(h.tip) > -LOCK) { this.gap.visible = false; return; }
-      const p0 = this.it.grabAt.clone().applyMatrix4(rel), a = new THREE.Vector3(0, 0, 1).transformDirection(rel);
-      this.lock = { rel, u: h.u, tip0: h.tip, depth: LOCK, p0, a, q0: rotOf(rel).invert(),
-        S: new THREE.Matrix4(), spin: 0, hand: 0, handPrev: 0, act: 0, last: h.tip.clone() };
+      const p0 = this.it.grabAt.clone().applyMatrix4(rel), a = W ? W.u.clone() : new THREE.Vector3(0, 0, 1).transformDirection(rel);
+      this.lock = { rel, u: h.u, tip0: h.tip, depth: LOCK, p0, a, c: W ? h.tip.clone() : p0, q0: rotOf(rel).invert(),
+        S: new THREE.Matrix4(), spin: 0, hand: 0, handPrev: 0, act: 0, last: h.tip.clone(), W };
       this.it.inBone = true;
       xr.pulse(s, 0.8, 60);
     }
@@ -170,11 +179,12 @@ export class AwlCut {
       const ease = 1 - 0.6 * L.act * Math.max(0, Math.min(1, 2 - st)); // twisting helps, not through cortex
       const v = Math.min(150, Math.max(0, gap - 40 * st * st * ease) * 3); // mm/s: push must beat the bone first
       step = Math.min(gap, v * dt);
+      if (L.W) step = Math.max(0, Math.min(step, L.W.tip.clone().sub(tipNow).dot(L.W.u))); // rail ends at the wire tip
     }
     L.depth += step;
     if (L.depth < 0) { this.release(); return; } // out of the bone: free in the hand again
     const dir = uNow.clone();
-    if (step > 0) { // slide off hard bone toward soft
+    if (step > 0 && !L.W) { // slide off hard bone toward soft
       const ct = (v, k) => this.huAt ? Math.min(2, Math.max(0, (this.huAt(ahead.clone().addScaledVector(v, k)) - 100) / 900)) : 0;
       dir.addScaledVector(side, -SLIDE * (ct(side, 3) - ct(side, -3)) / 2)
         .addScaledVector(side2, -SLIDE * (ct(side2, 3) - ct(side2, -3)) / 2).normalize();
@@ -201,20 +211,37 @@ export class AwlCut {
     else if (this.fb && gap > 5 && load > 0.6) this.fb(s, load, false); // pushing on cortex
   }
 
+  /** over the wire: snap the hand pose rel (changed in place) onto the placed entry wire; returns wire or null */
+  onRail(h, rel, s, xr) {
+    const W = this.wire && this.wire();
+    if (!W || !this.it.tipDir) { this.rail = false; return null; }
+    const t = h.tip.clone().sub(W.top).dot(W.u), len = W.tip.distanceTo(W.top);
+    const near = W.top.clone().addScaledVector(W.u, Math.max(0, Math.min(len, t)));
+    const d = h.tip.distanceTo(near), c = h.u.dot(W.u), was = this.rail;
+    this.rail = t > -10 && t < len && (was ? d < RAIL_OFF && c > RAIL_ANG_OFF : d < RAIL_ON && c > RAIL_ANG);
+    if (!this.rail) return null;
+    if (!was) xr.pulse(s, 0.5, 40);
+    const on = W.top.clone().addScaledVector(W.u, Math.max(0, t)); // tip onto the wire
+    const R = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(h.u, W.u));
+    rel.premultiply(new THREE.Matrix4().makeTranslation(-h.tip.x, -h.tip.y, -h.tip.z))
+      .premultiply(R).premultiply(new THREE.Matrix4().makeTranslation(on.x, on.y, on.z));
+    return W;
+  }
+
   release() { this.lock = null; this.it.inBone = false; this.gap.visible = false; }
 
   /** awl pose (group → rest): moved along its (steered) path by S, turned by spin about the shaft */
   lockedRel() {
-    const L = this.lock, p = L.p0;
+    const L = this.lock, p = L.c;
     return L.S.clone().multiply(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z))
       .multiply(new THREE.Matrix4().makeRotationAxis(L.a, L.spin))
       .multiply(new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z)).multiply(L.rel);
   }
   tipNow() { return this.it.tip.clone().applyMatrix4(this.lockedRel()); }
 
-  pose(g) {
+  pose(g, rel = this.lockedRel()) {
     g.parent.updateWorldMatrix(true, false);
-    g.parent.matrixWorld.clone().invert().multiply(this.view.P.matrixWorld).multiply(this.lockedRel())
+    g.parent.matrixWorld.clone().invert().multiply(this.view.P.matrixWorld).multiply(rel)
       .decompose(g.position, g.quaternion, g.scale);
     g.scale.set(1, 1, 1);
   }
