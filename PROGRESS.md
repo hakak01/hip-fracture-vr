@@ -46,8 +46,7 @@ Quest: check new leg skin, boot + traction frame (follows foot when pulled/turne
 Quest: PFN wire: tip on bone, pull trigger → wire drills in by itself, hand still? Speed OK? B/Y back? Hand mode still works?
 Quest: In hand → Curved awl: awl tip at real rod tip? Bend direction OK (Tool calib → Awl → curve X/Y to turn it)?
 Quest: test bone inspect ring: easy to grab? Snap back OK? Wires/awl come out with bones?
-Quest: test "In hand" button: tool sits on real rod? Curved awl tip pushes bone, shows on AP/lateral? Calibrate Schanz profile.
-Quest: test LIVE (smooth enough? image rate OK?) and Instant C-arm.
+Quest: test "In hand" button: tool sits on real rod? Calibrate Schanz profile. Test LIVE + Instant C-arm.
 Quest: retest block calibration: table/C-arm level, near real floor? Box on femur, GT tip right? Numbers within ~5 mm / 3°?
 Quest: held awl / entry wire / DHS wire on the real tool? Fine-tune drag + arrows/ring. Tool calib (MR): Pivot, Axis, Wobble, Touch test.
 
