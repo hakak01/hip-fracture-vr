@@ -46,9 +46,8 @@ Quest: thigh incl. back of thigh normal now? Bone showing anywhere? Load OK? Bac
 Quest: grab drill from tray (either hand): wire along rod, tip at real tip? Check drill look.
 Quest: 3 white foot balls (easy to grab? right way?); leg skin, boot + traction frame follow foot?
 Quest: PFN wire: tip on bone, pull trigger → wire drills in by itself, hand still? Speed OK? B/Y back? Hand mode still works?
-Quest: In hand → Curved awl: awl tip at real rod tip? Bend direction OK (Tool calib → Awl → curve X/Y to turn it)?
+Quest: In hand → Curved awl: awl tip at real rod tip? Bend direction OK (Tool calib → Awl → curve X/Y to turn it)? Held awl / entry wire / DHS wire on real tool? Fine-tune drag + arrows. Tool calib (MR): Pivot, Axis, Wobble, Touch test.
 Quest: bone inspect ring (grab, snap back, wires come out?); "In hand" on real rod, Schanz profile, LIVE + Instant C-arm. Also retest block calibration (table/C-arm level, box on femur, ~5 mm / 3°).
-Quest: held awl / entry wire / DHS wire on the real tool? Fine-tune drag + arrows/ring. Tool calib (MR): Pivot, Axis, Wobble, Touch test.
 
 ## Known bugs
 - Muscle settings only partly retuned for the new CT.
