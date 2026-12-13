@@ -31,7 +31,10 @@
 - Dec 2026: DHS power drill remodelled from photo: black cannulated drill, blue band, silver wire attachment + bent lever, slanted grip, 2 triggers, battery. Drill picked up in either hand now puts its wire along the rod, tip at the real wire tip (DHS profile).
 - Dec 2026: Thigh skin smoothed at load (js/fracture.js smoothSkin): radius around thigh centre line averaged + light polish, hip to above knee, right side; knee/leg/groin/pelvis as scanned. Sagging, flat posterior thigh (scan lay on table) pulled up and rounded below LT.
 
+- Dec 2026: Biplane button (monitor strip in VR + browser C-arm tab): tap = OFF → AP+LAT → AP+MOD LAT → OFF. Each X-ray/pedal/Live/preset gives both images from virtual C-arms; real C-arm does not move. Tested in browser.
+
 ## Current task
+Quest: test Biplane (monitor strip, bottom right): both screens update? Live smooth enough with 2 images?
 Quest: thigh incl. back of thigh normal now? Bone showing anywhere? Load OK? Back of thigh round? Groin/pelvis still lumpy.
 Quest: grab drill from tray (either hand): wire along rod, tip at real tip? Check drill look.
 Quest: test the 3 white foot balls (easy to grab? right direction? balls in a good place vs image?).

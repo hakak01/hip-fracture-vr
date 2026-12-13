@@ -28,7 +28,7 @@ const ASSETS = 'assets/ct/';
 
 const app = {
   state: { side: 'right', skinOn: true, skinOpacity: 1, invert: false, busy: null, live: null, inVR: false, handTool: 0, muscles: true,
-    laser: true, fluoro: false, instant: false, shots: 0, seconds: 0, drill: 0 },
+    laser: true, fluoro: false, instant: false, biplane: null, shots: 0, seconds: 0, drill: 0 },
   scoreText: [],
 };
 const hud = new HUD(app);
@@ -88,10 +88,13 @@ const queue = [];
 app.shoot = view => {
   if (!drr) return;
   const key = view || 'HERE';
+  // Biplane: every shot = AP + lateral (or MOD LAT) from two virtual C-arms; the real C-arm stays still
+  if (app.state.biplane && !key.startsWith('B_')) { app.shoot('B_AP'); app.shoot('B_' + app.state.biplane); return; }
   if (app.state.busy) { if (!queue.includes(key)) queue.push(key); return; }
   app.state.busy = key;
   refresh();
   if (key === 'HERE') expose();
+  else if (key.startsWith('B_')) exposeAt(key.slice(2));
   else if (app.state.instant) { carm.set(PRESETS[key]); expose(); } // no swing: jump straight there
   else carm.moveTo(key, expose);
 };
@@ -104,6 +107,23 @@ app.toggleLive = () => {
 };
 /** Instant C-arm: AP / LAT / MOD LAT jump at once, no swinging. */
 app.toggleInstant = () => { app.state.instant = !app.state.instant; refresh(); };
+
+/** Biplane: OFF → AP + LAT → AP + MOD LAT → OFF. */
+app.toggleBiplane = () => {
+  app.state.biplane = { null: 'LAT', LAT: 'MLAT', MLAT: null }[app.state.biplane];
+  refresh();
+  if (app.state.biplane && !app.state.fluoro) app.shoot();
+};
+app.biplaneText = () => ({ LAT: 'Biplane AP+LAT', MLAT: 'Biplane AP+MOD LAT' }[app.state.biplane] || 'Biplane OFF');
+
+/** X-ray from a preset angle without moving the C-arm (same table position). */
+function exposeAt(k) {
+  const keep = { ...carm.state };
+  Object.assign(carm.state, PRESETS[k]);
+  expose();
+  Object.assign(carm.state, keep);
+  if (app.state.biplane) carm.beam.visible = false;
+}
 
 function expose() {
   if (!app.state.fluoro) { app.state.shots++; app.state.seconds += 0.4; sounds.beep(); }

@@ -60,6 +60,8 @@ export class Monitor {
           color: '#5a2420', activeColor: '#d0452f', onPress: () => app.toggleLive(), active: () => app.state.fluoro },
         { id: 'inst', type: 'button', x: 260, y: 126, w: 300, h: 98, label: () => (app.state.instant ? 'Instant C-arm ON' : 'Instant C-arm OFF'), size: 28,
           onPress: () => app.toggleInstant(), active: () => app.state.instant },
+        { id: 'bi', type: 'button', x: 568, y: 126, w: 340, h: 98, label: () => app.biplaneText(), size: 28,
+          onPress: () => app.toggleBiplane(), active: () => !!app.state.biplane },
       ],
     });
     this.panel.mesh.position.set(0, Y0 - S / 2 - 0.185, 0.03);
