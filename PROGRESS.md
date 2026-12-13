@@ -32,8 +32,10 @@
 - Dec 2026: Thigh skin smoothed at load (js/fracture.js smoothSkin): radius around thigh centre line averaged + light polish, hip to above knee, right side; knee/leg/groin/pelvis as scanned. Sagging, flat posterior thigh (scan lay on table) pulled up and rounded below LT.
 - Dec 2026: Groin/hip/lower belly skin polished at load (js/fracture.js polishSkin, both sides): small lumps and folds smoothed. Then lumpy right buttock/hip rolls rounded (roundButtock: radius around body axis averaged, outer side + back, iliac crest to upper thigh).
 - Dec 2026: Biplane button (monitor strip in VR + browser C-arm tab): tap = OFF → AP+LAT → AP+MOD LAT → OFF. Each X-ray/pedal/Live/preset gives both images from virtual C-arms; real C-arm does not move. Tested in browser.
+- Dec 2026: Boot fix: foot stuck out medially. Boot now centred on the leg (23 mm medial) and turned out 22° like the scanned foot; foot part 74 mm radius. Checked in browser: no skin outside the boot.
 
 ## Current task
+Quest: foot fully inside boot now (no skin on medial side)? Boot tilt looks OK?
 Quest: buttock/hip side rounder now (view from side, like your photo)? Still lumpy anywhere? Load time OK?
 Quest: test Biplane (monitor strip, bottom right): both screens update? Live smooth enough with 2 images?
 Quest: thigh incl. back of thigh normal now? Bone showing anywhere? Load OK? Back of thigh round? Groin/pelvis still lumpy.

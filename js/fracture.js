@@ -269,8 +269,9 @@ export class FractureView {
     const g = new THREE.Group();
     // L-shaped boot: sleeve round the lower leg (along z), rounded heel bend, foot part standing up (+y);
     // sole faces the foot end (+z)
-    const x = f.x, yb = h.y - 15, yt = f.y + 160, cyy = (yb + yt) / 2, sz = h.z + 48;
-    const ya = h.y + 40, zf = h.z - 15, R = 75, r = 70, rl = 66;
+    // leg centre at the ankle is ~23 mm medial to the heel landmark; the scanned foot is turned out ~22°
+    const x = h.x + 23, yb = h.y - 15, yt = f.y + 160, cyy = (yb + yt) / 2, sz = h.z + 48;
+    const ya = h.y + 40, zf = h.z - 15, R = 75, r = 74, rl = 66;
     const add = (geo, mat, px, py, pz, rx = 0, parent = g) => {
       const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.rotation.x = rx; parent.add(m); return m;
     };
@@ -305,6 +306,13 @@ export class FractureView {
     strap(x, ya + R - c45, zf - R + c45, Math.PI / 4, r);
     // sole plate + traction bar out of its lower part + clamp block (all move with the foot)
     add(new THREE.BoxGeometry(135, yt - yb + 20, 12), frameMat, x, cyy, sz);
+    // turn the shell + sole plate out about the leg axis so the foot sits inside it
+    const shell = new THREE.Group();
+    shell.position.set(x, ya, 0);
+    shell.rotation.z = 0.38;
+    for (const c of [...g.children]) { c.position.x -= x; c.position.y -= ya; shell.add(c); }
+    g.add(shell);
+    shell.updateMatrix();
     add(new THREE.BoxGeometry(60, 40, 30), frameMat, x, yb + 60, sz + 20);
     add(new THREE.CylinderGeometry(11, 11, 150, 12), frameMat, x, yb + 60, sz + 100, Math.PI / 2);
     add(new THREE.BoxGeometry(40, 46, 40), this.steel, x, yb + 60, sz + 170);
@@ -312,7 +320,7 @@ export class FractureView {
     this.clampRest = new THREE.Vector3(x, yb + 60, sz + 170);
     this.buildTractionFrame(frameMat, buckleMat);
     this.D.add(g);
-    this.footHandle = box.position.clone();
+    this.footHandle = box.position.clone().applyMatrix4(shell.matrix);
     this.boot = g;
   }
 
