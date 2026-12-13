@@ -41,42 +41,57 @@ export class CArm {
 
     // the C itself, in a frame where +Y is the beam and +X is the back of the C
     this.c = new THREE.Group();
-    const arc = new THREE.Mesh(new THREE.TorusGeometry(C_R, 0.045, 10, 48, Math.PI), white);
+    const silver = new THREE.MeshStandardMaterial({ color: 0xb4bbc2, roughness: 0.3, metalness: 0.45 });
+    const drum = new THREE.MeshStandardMaterial({ color: 0x5b6066, roughness: 0.45, metalness: 0.2 });
+    const cable = new THREE.MeshStandardMaterial({ color: 0x4f93c9, roughness: 0.4 });
+    // thick rounded silver C with a blue cable along its inner side
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(C_R, 0.06, 14, 64, Math.PI), silver);
     arc.rotation.z = -Math.PI / 2;
-    arc.scale.z = 1.6;
-    const tube = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 0.26), white);
+    arc.scale.z = 1.5;
+    const cab = new THREE.Mesh(new THREE.TorusGeometry(C_R - 0.075, 0.009, 6, 56, Math.PI * 0.9), cable);
+    cab.rotation.z = -Math.PI / 2 + Math.PI * 0.05;
+    cab.position.z = 0.05;
+    // X-ray tube: grey drum with a collimator
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.22, 36), silver);
     tube.position.y = -SOD - 0.01;
-    const coll = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.16), grey);
-    coll.position.y = -SOD + 0.13;
-    const ii = new THREE.Mesh(new THREE.CylinderGeometry(DET_R + 0.02, DET_R + 0.04, 0.26, 40), white);
-    ii.position.y = SID - SOD + 0.13;
+    const tubeCap = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.05, 36), drum);
+    tubeCap.position.y = -SOD - 0.145;
+    const coll = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.16), drum);
+    coll.position.y = -SOD + 0.12;
+    // detector: big dark drum, lighter rim at its lower edge, domed cap
+    const ii = new THREE.Mesh(new THREE.CylinderGeometry(DET_R + 0.05, DET_R + 0.05, 0.28, 48), drum);
+    ii.position.y = SID - SOD + 0.17;
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(DET_R + 0.062, DET_R + 0.062, 0.06, 48), silver);
+    rim.position.y = SID - SOD + 0.03;
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(DET_R + 0.01, DET_R + 0.05, 0.04, 48), drum);
+    cap.position.y = SID - SOD + 0.33;
     const face = new THREE.Mesh(new THREE.CircleGeometry(DET_R + 0.015, 40), dark);
     face.rotation.x = Math.PI / 2;
     face.position.y = SID - SOD - 0.001;
-    // handle ring around the image intensifier (grab it to rotate the C)
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(DET_R + 0.055, 0.012, 8, 40), this.handleMat);
+    // handle ring around the detector (grab it to rotate the C)
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(DET_R + 0.09, 0.012, 8, 48), this.handleMat);
     ring.rotation.x = Math.PI / 2;
     ring.position.y = SID - SOD + 0.08;
-    const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.1), grey);
-    bracket.position.set(0.05, C_R - 0.04, 0);
+    const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.14), silver);
+    bracket.position.set(0.06, C_R - 0.05, 0);
     const bracket2 = bracket.clone();
-    bracket2.position.set(0.05, -C_R + 0.04, 0);
+    bracket2.position.set(0.06, -C_R + 0.05, 0);
     // central beam (shown red while the X-ray is on)
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.0015, 0.0015, SID - 0.2, 6),
       new THREE.MeshBasicMaterial({ color: 0xff3030, transparent: true, opacity: 0.55 }));
     beam.position.y = -SOD + 0.15 + (SID - 0.2) / 2 - 0.02;
     this.beam = beam;
     beam.visible = false;
-    this.c.add(arc, tube, coll, ii, face, ring, bracket, bracket2, beam);
+    this.c.add(arc, cab, tube, tubeCap, coll, ii, rim, cap, face, ring, bracket, bracket2, beam);
     this.c.matrixAutoUpdate = false;
     this.root.add(this.c);
     this.iiHandleLocal = new THREE.Vector3(0, SID - SOD + 0.08, 0);
 
     // support: sleeve, horizontal arm with a steering handle, column and wheeled base
     this.support = new THREE.Group();
-    const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.24), grey);
+    const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.24, 0.26), silver);
     const armLen = 0.5;
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(armLen, 0.12, 0.13), white);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(armLen, 0.13, 0.15), silver);
     arm.position.x = 0.09 + armLen / 2;
     const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.36, 12), this.handleMat2);
     bar.position.set(0.32, 0.14, 0);
@@ -84,8 +99,37 @@ export class CArm {
     const post1 = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.08, 0.02), grey);
     post1.position.set(0.32, 0.09, 0.14);
     const post2 = post1.clone(); post2.position.z = -0.14;
-    this.column = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1, 0.24), white);
-    this.base = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.28, 0.6), white);
+    this.column = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1, 0.3), white);
+    // cart: dark lower base, tall light body with blue stripe, keypad panel, brake lever
+    this.base = new THREE.Group();
+    const cartGrey = new THREE.MeshStandardMaterial({ color: 0x8c949b, roughness: 0.5 });
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.2, 0.62), cartGrey);
+    lower.position.y = -0.04;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.5, 0.52), white);
+    body.position.set(0.12, 0.31, 0);
+    const front = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.5, 24, 1, false, Math.PI, Math.PI), white);
+    front.position.set(-0.19, 0.31, 0);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.025, 0.535), this.handleMat2);
+    stripe.position.set(0.12, 0.45, 0);
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.03, 0.24), grey);
+    pad.position.set(0.3, 0.58, 0);
+    pad.rotation.z = 0.5;
+    const keys = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.18),
+      new THREE.MeshStandardMaterial({ color: 0xd5d9dc, roughness: 0.6 }));
+    keys.rotation.set(-Math.PI / 2, 0, 0); keys.position.y = 0.016;
+    pad.add(keys);
+    const brass = new THREE.MeshStandardMaterial({ color: 0xb8996a, roughness: 0.4, metalness: 0.3 });
+    const brake = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 10), brass);
+    brake.position.set(-0.5, -0.04, 0.2); brake.rotation.z = Math.PI / 2;
+    const brakeT = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.12), brass);
+    brakeT.position.set(-0.56, -0.04, 0.2);
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x24292d, roughness: 0.7 });
+    for (const [wx, wz] of [[-0.38, 0.26], [-0.38, -0.26], [0.38, 0.26], [0.38, -0.26]]) {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 16), wheelMat);
+      w.rotation.x = Math.PI / 2; w.position.set(wx, -0.09, wz);
+      this.base.add(w);
+    }
+    this.base.add(lower, body, front, stripe, pad, brake, brakeT);
     this.support.add(sleeve, arm, bar, post1, post2, this.column, this.base);
     this.support.matrixAutoUpdate = false;
     this.armLen = armLen;
