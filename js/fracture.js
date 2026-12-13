@@ -111,6 +111,47 @@ function smoothSkin(geo, M, H, shaft, sLT, wFn, iters = 300) {
   geo.computeBoundingSphere();
 }
 
+// Groin/pelvis polish: the scan has deep folds and lumps here. Plain Taubin smoothing of the positions
+// (both sides), weight wFn(q) = 0..1 in the patient frame. Many passes = larger lumps go, little shrinking.
+function polishSkin(geo, M, wFn, iters = 500) {
+  const pos = geo.attributes.position, n = pos.count, W = new Float32Array(n), out = new Float32Array(3 * n);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    v.fromBufferAttribute(pos, i).applyMatrix4(M);
+    W[i] = wFn(v); out[3 * i] = v.x; out[3 * i + 1] = v.y; out[3 * i + 2] = v.z;
+  }
+  const idx = geo.index ? geo.index.array : null, nt = (idx ? idx.length : n) / 3, tv = t => (idx ? idx[t] : t);
+  const deg = new Int32Array(n + 1);
+  for (let t = 0; t < 3 * nt; t++) deg[tv(t) + 1] += 2;
+  for (let i = 0; i < n; i++) deg[i + 1] += deg[i];
+  const nb = new Int32Array(deg[n]), fill = deg.slice(0, n);
+  for (let t = 0; t < nt; t++) for (let e = 0; e < 3; e++) {
+    const a = tv(3 * t + e);
+    nb[fill[a]++] = tv(3 * t + (e + 1) % 3); nb[fill[a]++] = tv(3 * t + (e + 2) % 3);
+  }
+  const D = new Float32Array(3 * n), act = [];
+  for (let i = 0; i < n; i++) if (W[i] > 0.001 && deg[i + 1] > deg[i]) act.push(i);   // only the groin area is worked on
+  const pass = f => {
+    for (const i of act) {
+      const k0 = deg[i], k = deg[i + 1] - k0;
+      let x = 0, y = 0, z = 0;
+      for (let j = k0; j < k0 + k; j++) { const o = 3 * nb[j]; x += out[o]; y += out[o + 1]; z += out[o + 2]; }
+      const c = f * W[i];
+      D[3 * i] = c * (x / k - out[3 * i]); D[3 * i + 1] = c * (y / k - out[3 * i + 1]); D[3 * i + 2] = c * (z / k - out[3 * i + 2]);
+    }
+    for (const i of act) { out[3 * i] += D[3 * i]; out[3 * i + 1] += D[3 * i + 1]; out[3 * i + 2] += D[3 * i + 2]; }
+  };
+  for (let it = 0; it < iters; it++) { pass(0.5); pass(-0.53); }
+  const Minv = M.clone().invert();
+  for (let i = 0; i < n; i++) {
+    v.set(out[3 * i], out[3 * i + 1], out[3 * i + 2]).applyMatrix4(Minv);
+    out[3 * i] = v.x; out[3 * i + 1] = v.y; out[3 * i + 2] = v.z;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(out, 3));
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+}
+
 export function strainColor(e, out = new THREE.Color()) {
   if (e <= 0) return out.copy(SLACK);
   const t = Math.min(1, e / 0.15);         // 0 = just taut (green) ... 15 % stretch = red
@@ -305,6 +346,8 @@ export class FractureView {
     const sKnee = new THREE.Vector3().fromArray(s.meta.landmarks.kneeCenter).sub(s.H).dot(s.shaft);
     smoothSkin(mesh.geometry, this.Mq, s.H, s.shaft, sLT,
       (q, sd) => smoothstep(sLT - 220, sLT - 120, sd) * smoothstep(sKnee - 40, sKnee - 120, sd) * smoothstep(40, -10, q.x));
+    // then polish groin, hip and lower belly (both sides): z = patient inferior, 0 = level of the hip centres
+    polishSkin(mesh.geometry, this.Mq, q => smoothstep(-200, -120, q.z) * smoothstep(sLT + 180, sLT + 60, q.z));
     pos = mesh.geometry.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i).applyMatrix4(this.Mq);
