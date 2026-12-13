@@ -1,9 +1,7 @@
 # Progress
 
 ## Done
-- M1 (Nov 2026): room, CT bones + skin, skin switch, side choice, C-arm AP/lateral DRR, Enter/Exit VR.
-- M2 (Nov 2026): fracture, muscle springs, controls, Auto-reduce; 30° anteromedial oblique view.
-- M3 (Nov 2026): DHS guidewire + scoring; movable C-arm, two screens, laser, pedal, sounds, vibration, drill resistance, perforation warning, metal on X-ray.
+- M1–M3 (Nov 2026): room, CT bones + skin, side choice, C-arm DRR views, VR; fracture, muscle springs, controls, Auto-reduce; DHS guidewire + scoring, movable C-arm, screens, laser, pedal, sounds, vibration, metal on X-ray.
 - Dec 2026: bones swapped to lateral viewer's CT (autoPET, NSA 130°); legs straightened; lower leg + foot added.
 - Dec 2026: starting deformity retuned (~10° varus, 14 mm short, 11° ER, 9 mm sag); gluteus maximus added.
 - Dec 2026: "Modified lateral" (AO axial) preset: beam ⟂ neck in neck-shaft plane; buttons in browser bar + VR C-arm panel.
@@ -31,8 +29,10 @@
 - Dec 2026: PFNA-II curved awl step 1 (js/awl.js, PLAN.md): real shape: cutting point with 3 flutes + 3.2 mm hole, Ø 14 mm bent head, Ø 10 shaft, black T-handle in the bend plane, hole at top. Lies on tray (far end, handle out); grab by the handle. Handle sits at your hand. X-ray: thinner point, Ø 14 head, Ø 10 shaft. Old saved awl profile upgraded (keeps calibration).
 - Dec 2026: C-arm restyled like user's photo: thick silver C + blue cable, dark detector drum with silver rim, round tube, light cart with rounded front, blue stripe, keypad, grey base, wheels, tan brake. Same sizes/moves.
 - Dec 2026: Awl step 2 (AwlCut in js/awl.js): tip 2 mm in bone = angle locked, only in/out. Bone hardness from CT (density²); push must beat the bone: soft GT/canal easy, cortex stops it. Lags behind hand, red line = gap. 1 mm cut grid: tunnel stays easy. Pull back = out, free again. Let go in bone = stays, moves with head fragment, shows on X-ray. Browser test: enters at GT, stops at cortex ~106 mm.
+- Dec 2026: Awl step 3a (twisting): in bone, wrist roll about the shaft turns the awl (slower in hard bone); bent tip sweeps and cuts a wider hole; twisting makes pushing easier in cancellous bone, cortex still stops it. Crunch + buzz while turning. Fix: hardness now read just ahead of the cut (before, it read bone already cut, so cortex barely stopped it). Browser test (fake bone): gentle push stops at 28 mm, with twist 36 mm; hard push stops at cortex either way. Trainer loads, no errors.
 
 ## Current task
+Quest: awl twist: in GT, turn wrist back and forth — awl turns? Goes deeper more easily? Crunch/buzz? Still stops at cortex (stops sooner than before = fix)?
 Quest: awl step 2: push awl into GT tip. Goes in? Speed/resistance OK? Stops at cortex? Red line when hand goes ahead? Buzz + sound? Let go = stays? Pull back = comes out?
 Quest: awl on tray looks real? Grab by handle; handle in hand? Bend size OK? In hand → Curved awl too.
 Quest: new C-arm look OK vs your photo? Anything to change (colours, size)?
@@ -55,6 +55,6 @@ Quest: held awl / entry wire / DHS wire on the real tool? Fine-tune drag + arrow
 - After "Place on table", C-arm/monitor bases may float or sink if real table height ≠ 92 cm.
 
 ## Next step
-Awl step 3 (PLAN.md): twisting widens hole, curved tip steering, over-the-wire mode.
+Awl step 3b (PLAN.md): curved tip steering; then 3c over-the-wire mode.
 Quest: Tool calib → DHS wire → Pivot, Axis, Wobble, Touch test. Report numbers. Then block calibration, haptics.
 Test entry wire on Quest. Then PFN: entry awl, entry-point scoring (tip / medial / lateral of GT), menu button. Other ideas: keep C-arm/monitor on real floor after placing; save menu positions.

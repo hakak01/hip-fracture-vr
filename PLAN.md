@@ -28,7 +28,7 @@
 ## Steps (one at a time, test on Quest)
 1. DONE: real awl shape (no photo; sizes from sources), tray + "In hand".
 2. DONE: Hardness map + cut grid: awl enters bone, stops at cortex, lags behind hand, stays when let go.
-3. Twisting widens hole; curved tip steering; over-the-wire mode.
+3. 3a DONE twisting widens hole; 3b curved tip steering; over-the-wire mode.
 4. Levering moves fragments; crack + perforation warnings.
 5. X-ray: cut tunnel shows on AP/lateral (awl metal already shows).
 6. Score: entry point vs GT tip, direction vs canal, depth, breaches, number of re-entries.

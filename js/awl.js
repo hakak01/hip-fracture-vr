@@ -1,4 +1,4 @@
-// PFNA-II cannulated curved awl (PLAN.md). Step 1: real shape. Step 2: cuts bone (AwlCut).
+// PFNA-II cannulated curved awl (PLAN.md). Step 1: real shape. Step 2: cuts bone (AwlCut). Step 3a: twisting.
 // Sizes: Ø 14 mm head, 3.2 mm cannulation (NCT07648719; Synthes 14 mm cannulated awl 03.010.041),
 // cutting point with 3 flutes, Ø 10 mm shaft, T-handle in the bend plane (tells where the tip points).
 // Tool frame (mm): tip at origin, +z from the tip up the shaft to the handle.
@@ -77,6 +77,12 @@ export function makeAwl(curves, R, bend = [1, 0]) {
 // fragment's rest frame (mm), so the awl moves with the head fragment.
 const LOCK = 2;    // mm: tip this deep in bone = the bone holds the angle; only in / out
 const BACK = 150;  // mm/s: pulling back through the tunnel
+// Step 3a: twisting. PFNA-II guide: "bi-directional turns" of the awl make the cavity. Wrist roll about
+// the shaft turns the virtual awl (slower in hard bone); the bent tip sweeps a circle and cuts it, and
+// while turning, pushing on is easier (cancellous much easier, cortex still stops it).
+const TWIST = 6;   // rad/s: fastest turn in soft bone
+const rotOf = m => { const q = new THREE.Quaternion(); m.decompose(new THREE.Vector3(), q, new THREE.Vector3()); return q; };
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const GRID = { half: 45, up: 25, down: 150 }; // cut grid around the trochanter tip (mm)
 
 export class AwlCut {
@@ -90,7 +96,6 @@ export class AwlCut {
     const n = this.n = [2 * GRID.half, 2 * GRID.half, GRID.up + GRID.down];
     this.o = new THREE.Vector3(gt.x - GRID.half, gt.y - GRID.half, gt.z - GRID.up);
     this.cut = new Uint8Array(n[0] * n[1] * n[2]);
-    this.lastStamp = -1e9;
     this.gap = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
       new THREE.LineBasicMaterial({ color: 0xff4040, depthTest: false }));
     this.gap.visible = false;
@@ -128,29 +133,45 @@ export class AwlCut {
     const h = this.tipOf(rel);
     if (!this.lock) {
       if (this.sdf.sample(h.tip) > -LOCK) { this.gap.visible = false; return; }
-      this.lock = { rel, u: h.u, tip0: h.tip, depth: LOCK };
+      const p0 = this.it.grabAt.clone().applyMatrix4(rel), a = new THREE.Vector3(0, 0, 1).transformDirection(rel);
+      this.lock = { rel, u: h.u, tip0: h.tip, depth: LOCK, p0, a, q0: rotOf(rel).invert(),
+        spin: 0, hand: 0, handPrev: 0, act: 0, last: h.tip.clone() };
       this.it.inBone = true;
       xr.pulse(s, 0.8, 60);
     }
     const L = this.lock;
     const target = LOCK + h.tip.clone().sub(L.tip0).dot(L.u), gap = target - L.depth;
     let step = 0, load = 0;
+    // wrist roll about the shaft (twist part of hand rotation vs. the lock pose), unwrapped
+    const q = rotOf(rel).multiply(L.q0);
+    const roll = 2 * Math.atan2(q.x * L.a.x + q.y * L.a.y + q.z * L.a.z, q.w);
+    L.hand += wrap(roll - L.handPrev); L.handPrev = roll;
+    const tipNow = this.tipNow();
+    const stOf = p => Math.min(2, Math.max(0, (this.hard(p) - 100) / 900)); // 0 soft, 1 ≈ cortex
+    // bone in front of the cut: 3.5 mm ahead of the point, and the Ø 14 head edge (7 mm back, 5 mm out)
+    const side = new THREE.Vector3().crossVectors(L.u, Math.abs(L.u.x) < 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)).normalize();
+    const back = tipNow.clone().addScaledVector(L.u, -7);
+    const sAhead = stOf(tipNow.clone().addScaledVector(L.u, 3.5));
+    const sRing = (stOf(back.clone().addScaledVector(side, 5)) + stOf(back.clone().addScaledVector(side, -5))) / 2;
+    const want = L.hand - L.spin, sT = Math.max(sAhead, sRing);
+    const turn = Math.sign(want) * Math.min(Math.abs(want), TWIST * Math.max(0.05, 1 - 0.5 * sT) * dt);
+    L.spin += turn;
+    L.act += (Math.min(1, Math.abs(turn) / dt / 3) - L.act) * Math.min(1, dt * 4); // 0..1 how much it is twisting
     if (gap < 0) step = Math.max(gap, -BACK * dt);
     else {
-      const tipNow = L.tip0.clone().addScaledVector(L.u, L.depth - LOCK);
-      const hu = Math.max(this.hard(tipNow.clone().addScaledVector(L.u, 1)), this.hard(tipNow.clone().addScaledVector(L.u, -7)));
-      const st = Math.min(2, Math.max(0, (hu - 100) / 900)); // 0 soft, 1 ≈ cortex
+      const st = sT;
       load = Math.min(1, st);
-      const v = Math.min(150, Math.max(0, gap - 40 * st * st) * 3); // mm/s: push must beat the bone first
+      const ease = 1 - 0.6 * L.act * Math.max(0, Math.min(1, 2 - st)); // twisting helps, not through cortex
+      const v = Math.min(150, Math.max(0, gap - 40 * st * st * ease) * 3); // mm/s: push must beat the bone first
       step = Math.min(gap, v * dt);
     }
     L.depth += step;
     if (L.depth < 0) { this.release(); return; } // out of the bone: free in the hand again
-    const tip = L.tip0.clone().addScaledVector(L.u, L.depth - LOCK);
-    if (L.depth > this.lastStamp + 0.5) { // cutting point: Ø 3 at the tip to Ø 14 at 14 mm
-      this.stamp(tip, 2); this.stamp(tip.clone().addScaledVector(L.u, -7), 4); this.stamp(tip.clone().addScaledVector(L.u, -14), 7);
-      this.lastStamp = L.depth;
-    } else if (L.depth < this.lastStamp) this.lastStamp = L.depth;
+    const tip = this.tipNow(), w = this.it.tipDir ? this.it.tipDir.clone().negate().transformDirection(this.lockedRel()) : L.u;
+    if (tip.distanceTo(L.last) > 0.5) { // cutting point: Ø 3 at the tip to Ø 14 at 14 mm (swept when turning)
+      this.stamp(tip, 2); this.stamp(tip.clone().addScaledVector(w, -7), 4); this.stamp(tip.clone().addScaledVector(w, -14), 7);
+      L.last.copy(tip);
+    }
     this.pose(g);
     // red line from the awl tip to where the hand is pushing it
     const show = Math.abs(gap) > 3;
@@ -161,16 +182,21 @@ export class AwlCut {
       this.gap.geometry.attributes.position.setXYZ(1, b.x, b.y, b.z);
       this.gap.geometry.attributes.position.needsUpdate = true;
     }
-    if (this.fb && Math.abs(step) > 0.05) this.fb(s, step > 0 ? 0.2 + 0.8 * load : 0.1, step > 0);
+    if (this.fb && Math.abs(turn) > 0.6 * dt) this.fb(s, 0.2 + 0.6 * Math.min(1, sT), true); // turning: crunch
+    else if (this.fb && Math.abs(step) > 0.05) this.fb(s, step > 0 ? 0.2 + 0.8 * load : 0.1, step > 0);
     else if (this.fb && gap > 5 && load > 0.6) this.fb(s, load, false); // pushing on cortex
   }
 
   release() { this.lock = null; this.it.inBone = false; this.gap.visible = false; }
 
+  /** awl pose (group → rest): pushed in by depth along u, turned by spin about the shaft */
   lockedRel() {
-    const L = this.lock, d = L.depth - LOCK;
-    return new THREE.Matrix4().makeTranslation(L.u.x * d, L.u.y * d, L.u.z * d).multiply(L.rel);
+    const L = this.lock, d = L.depth - LOCK, p = L.p0;
+    return new THREE.Matrix4().makeTranslation(L.u.x * d + p.x, L.u.y * d + p.y, L.u.z * d + p.z)
+      .multiply(new THREE.Matrix4().makeRotationAxis(L.a, L.spin))
+      .multiply(new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z)).multiply(L.rel);
   }
+  tipNow() { return this.it.tip.clone().applyMatrix4(this.lockedRel()); }
 
   pose(g) {
     g.parent.updateWorldMatrix(true, false);
