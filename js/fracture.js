@@ -159,6 +159,25 @@ function roundButtock(geo, M, wFn, iters = 300) {
   geo.setAttribute('position', new THREE.BufferAttribute(out, 3));
 }
 
+// The scanned right foot is turned out ~22°. A traction boot holds it straight, so turn the foot skin
+// (ankle down, blended over the ankle) back in about the leg axis (x0, y0). M: mesh -> patient frame.
+function straightenFoot(geo, M, x0, y0, z0, z1, ang) {
+  const pos = geo.attributes.position, Minv = M.clone().invert(), v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).applyMatrix4(M);
+    if (v.x > -20) continue;
+    const t = smoothstep(z0, z1, v.z);
+    if (t <= 0) continue;
+    const a = -ang * t, c = Math.cos(a), sn = Math.sin(a), dx = v.x - x0, dy = v.y - y0;
+    v.x = x0 + c * dx - sn * dy; v.y = y0 + sn * dx + c * dy;
+    v.applyMatrix4(Minv);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+}
+
 // Groin/pelvis polish: the scan has deep folds and lumps here. Plain Taubin smoothing of the positions
 // (both sides), weight wFn(q) = 0..1 in the patient frame. Many passes = larger lumps go, little shrinking.
 function polishSkin(geo, M, wFn, iters = 500) {
@@ -218,6 +237,13 @@ export class FractureView {
     this.P.attach(patient.parts.femur_prox);
     this.D.attach(patient.parts.femur_dist);
     this.D.attach(patient.parts.legbones_op);
+    // foot bones straight in the boot too (same turn as the foot skin in setupSkin)
+    const lb = patient.meshes.legbones_op, hl = sim.heel;
+    if (lb) {
+      patient.local.updateMatrixWorld(true);
+      const Mb = patient.local.matrixWorld.clone().invert().multiply(lb.matrixWorld);
+      straightenFoot(lb.geometry, Mb, hl.x + 23, hl.y, hl.z - 140, hl.z - 60, 0.38);
+    }
     this.steel = new THREE.MeshStandardMaterial({ color: 0xc9d1d6, metalness: 0.85, roughness: 0.25 });
     this.buildPin(L);
     this.buildBoot();
@@ -269,7 +295,7 @@ export class FractureView {
     const g = new THREE.Group();
     // L-shaped boot: sleeve round the lower leg (along z), rounded heel bend, foot part standing up (+y);
     // sole faces the foot end (+z)
-    // leg centre at the ankle is ~23 mm medial to the heel landmark; the scanned foot is turned out ~22°
+    // leg centre at the ankle is ~23 mm medial to the heel landmark; the foot is turned straight in setupSkin
     const x = h.x + 23, yb = h.y - 15, yt = f.y + 160, cyy = (yb + yt) / 2, sz = h.z + 48;
     const ya = h.y + 40, zf = h.z - 15, R = 75, r = 74, rl = 66;
     const add = (geo, mat, px, py, pz, rx = 0, parent = g) => {
@@ -306,10 +332,10 @@ export class FractureView {
     strap(x, ya + R - c45, zf - R + c45, Math.PI / 4, r);
     // sole plate + traction bar out of its lower part + clamp block (all move with the foot)
     add(new THREE.BoxGeometry(135, yt - yb + 20, 12), frameMat, x, cyy, sz);
-    // turn the shell + sole plate out about the leg axis so the foot sits inside it
+    // shell + sole plate in one group about the leg axis (tilt it here if the foot is turned)
     const shell = new THREE.Group();
     shell.position.set(x, ya, 0);
-    shell.rotation.z = 0.38;
+    shell.rotation.z = 0; // straight, like a real boot (the foot skin is turned straight in setupSkin)
     for (const c of [...g.children]) { c.position.x -= x; c.position.y -= ya; shell.add(c); }
     g.add(shell);
     shell.updateMatrix();
@@ -406,6 +432,9 @@ export class FractureView {
     roundButtock(mesh.geometry, this.Mq, q => smoothstep(-200, -140, q.z) * smoothstep(300, 180, q.z));
     // then polish groin, hip and lower belly (both sides): z = patient inferior, 0 = level of the hip centres
     polishSkin(mesh.geometry, this.Mq, q => smoothstep(-200, -120, q.z) * smoothstep(sLT + 180, sLT + 60, q.z));
+    // foot straight up in the boot (boot in buildBoot is straight)
+    const hl = s.heel;
+    straightenFoot(mesh.geometry, this.Mq, hl.x + 23, hl.y, hl.z - 140, hl.z - 60, 0.38);
     pos = mesh.geometry.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i).applyMatrix4(this.Mq);
