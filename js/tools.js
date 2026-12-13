@@ -153,11 +153,14 @@ export class Tools {
       },
       move: (pose, s) => {
         const c = this.calib && this.calib(it, s); // calibrated real tool in this hand: tip, angle and length match it
-        if (!c) { it.group.position.copy(pose.pos); it.group.quaternion.copy(pose.quat); return; }
-        new THREE.Matrix4().compose(pose.pos, pose.quat, new THREE.Vector3(1, 1, 1)).multiply(c.m)
-          .multiply(new THREE.Matrix4().makeTranslation(-it.tip.x, -it.tip.y, -it.tip.z))
-          .decompose(it.group.position, it.group.quaternion, it.group.scale);
-        this.setLen(it, c.len);
+        if (!c) { it.group.position.copy(pose.pos); it.group.quaternion.copy(pose.quat); }
+        else {
+          new THREE.Matrix4().compose(pose.pos, pose.quat, new THREE.Vector3(1, 1, 1)).multiply(c.m)
+            .multiply(new THREE.Matrix4().makeTranslation(-it.tip.x, -it.tip.y, -it.tip.z))
+            .decompose(it.group.position, it.group.quaternion, it.group.scale);
+          this.setLen(it, c.len);
+        }
+        if (it === this.entry && this.onEntryMove) this.onEntryMove(pose, s); // in bone: angle held by the bone
       },
       release: () => {
         if (it === this.schanz && this.onPinDrop && this.onPinDrop(it)) { it.held = false; return; }

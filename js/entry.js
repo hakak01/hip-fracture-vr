@@ -6,6 +6,8 @@ import * as THREE from 'three';
 
 const DEPTH = 40;    // mm of wire inside the bone when placed with the sliders
 const DROP_R = 0.10; // m: VR drop within this distance of the trochanter tip keeps it in
+const LOCK = 2;      // mm: tip this deep in bone = the bone holds the angle; only in / out from then on
+const BACK = 20;     // mm/s: B / Y pulls the wire back (trigger mode)
 
 export const ENTRY_SLIDERS = [
   { id: 'ml', label: 'Medial / lateral (+ = lateral)', unit: 'mm', min: -20, max: 20 },
@@ -22,8 +24,64 @@ export class EntryWire {
     this.patient = patient;
     this.sl = { ml: 0, ap: 0, tml: 0, tap: 0 };
     this.rel = new THREE.Matrix4(); // wire pose in the proximal fragment's rest frame (mm)
+    this.sdf = sim.sdfP;
+    this.mode = 'hand';   // VR wire in bone: 'hand' = moves with the hand, 'trigger' = trigger drills it in
+    this.lock = null;     // { rel, u, depth, hand0, d0 }: wire held by the bone (proximal rest frame, mm)
+    this.huAt = null;     // set by main: CT value at a rest-frame point
+    this.fb = null;       // set by main: (controller, load 0..1, drilling) for sound and vibration
     this.findTrochanter(sim);
     tools.onEntryDrop = () => this.drop();
+  }
+
+  /** VR, wire in the hand (after the hand has posed it). On the surface it follows the hand;
+   *  once the tip is LOCK mm in bone the angle is fixed and it only goes in or out. */
+  holdMove(pose, s, xr, dt) {
+    const g = this.it.group, P = this.view.P;
+    P.updateWorldMatrix(true, false);
+    const toP = P.matrixWorld.clone().invert();
+    const hand = pose.pos.clone().applyMatrix4(toP);
+    if (!this.lock) {
+      g.updateMatrixWorld();
+      const rel = toP.clone().multiply(g.matrixWorld);
+      const tip = this.it.tip.clone().applyMatrix4(rel);
+      if (this.sdf.sample(tip) > -LOCK) return;
+      const u = tip.clone().sub(new THREE.Vector3().applyMatrix4(rel)).normalize(); // handle → tip
+      this.lock = { rel, u, depth: LOCK, hand0: null, d0: LOCK };
+      xr.pulse(s, 0.8, 60);
+    }
+    const L = this.lock;
+    if (!L.hand0) { L.hand0 = hand; L.d0 = L.depth; }
+    const tipNow = this.it.tip.clone().applyMatrix4(L.rel).addScaledVector(L.u, L.depth - LOCK);
+    const hu = this.huAt ? this.huAt(tipNow) : 0;
+    const load = Math.max(0, Math.min(1, (hu - 100) / 900));
+    let step = 0;
+    if (this.mode === 'hand') {
+      step = L.d0 + hand.sub(L.hand0).dot(L.u) - L.depth;
+      if (Math.abs(step) > 0.2 && this.fb) this.fb(s, step > 0 ? load : 0.1, false);
+    } else {
+      const gp = s.source && s.source.gamepad;
+      const back = !!(gp && gp.buttons[5] && gp.buttons[5].pressed), trig = xr.trigger(s);
+      const speed = hu > 800 ? 2.5 : hu > 350 ? 5 : hu > 100 ? 9 : 18; // mm/s: cortex slow, soft tissue fast
+      if (back) step = -BACK * dt;
+      else if (trig > 0.05) step = speed * trig * dt;
+      if (step && this.fb) this.fb(s, step > 0 ? load : 0.15, true);
+    }
+    L.depth = Math.min(200, L.depth + step);
+    if (L.depth < 0) { this.lock = null; return; } // out of the bone: free in the hand again
+    this.poseLocked(g);
+  }
+
+  /** wire pose in the bone from the lock and depth */
+  lockedRel() {
+    const L = this.lock;
+    return new THREE.Matrix4().makeTranslation(L.u.x * (L.depth - LOCK), L.u.y * (L.depth - LOCK), L.u.z * (L.depth - LOCK)).multiply(L.rel);
+  }
+
+  poseLocked(g) {
+    g.parent.updateWorldMatrix(true, false);
+    g.parent.matrixWorld.clone().invert().multiply(this.view.P.matrixWorld).multiply(this.lockedRel())
+      .decompose(g.position, g.quaternion, g.scale);
+    g.scale.set(1, 1, 1);
   }
 
   /** greater trochanter tip: most superior bone point well lateral of the head (rest frame, mm) */
@@ -55,6 +113,12 @@ export class EntryWire {
   /** VR: wire let go; keep it if the tip is near the trochanter */
   drop() {
     const g = this.it.group;
+    if (this.lock) { // in bone: stays where it is; grab again = carry on in / out
+      this.lock.hand0 = null;
+      this.rel.copy(this.lockedRel());
+      this.place();
+      return true;
+    }
     g.updateMatrixWorld();
     const tip = this.it.tip.clone().applyMatrix4(g.matrixWorld);
     if (tip.distanceTo(this.view.worldPoint('P', this.gt)) > DROP_R) return false;
@@ -66,6 +130,7 @@ export class EntryWire {
 
   /** browser sliders: put the wire in at the trochanter tip, shifted and tilted */
   set(id, v) {
+    this.lock = null;
     this.sl[id] = v;
     const { ml, ap, tml, tap } = this.sl;
     const r = THREE.MathUtils.degToRad;
@@ -89,6 +154,7 @@ export class EntryWire {
   }
 
   remove() {
+    this.lock = null;
     this.sl = { ml: 0, ap: 0, tml: 0, tap: 0 };
     this.tools.goHome(this.it);
   }

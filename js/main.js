@@ -323,7 +323,7 @@ function readoutText(m) {
 
 // ---------- tool in the calibrated hand ----------
 // [grabbable id, label, tool-calib profile]; the real rod is the shaft, the virtual tool sits on it
-const HAND_TOOLS = [[null, 'none'], ['drill', 'Guidewire', 'dhs'], ['awl', 'Curved awl', 'awl'], ['schanz', 'Schanz pin', 'schanz']];
+const HAND_TOOLS = [[null, 'none'], ['drill', 'Guidewire', 'dhs'], ['entry', 'PFN wire', 'pfn'], ['awl', 'Curved awl', 'awl'], ['schanz', 'Schanz pin', 'schanz']];
 app.nextHandTool = () => {
   if (!xr || !toolcal) return;
   for (const s of xr.controllers) if (s.heldBy === 'menu') xr.drop(s); // old tool back to the tray (pin near hip goes in)
@@ -366,7 +366,9 @@ function makeControlPanel() {
       { type: 'button', x: 20, y: 462, w: 150, h: 50, label: 'Calibrate rod', size: 20, onPress: () => xr.calib.arm(), active: () => !!(xr && xr.calib && (xr.calib.armed || xr.calib.cap)) },
       { type: 'button', x: 178, y: 462, w: 150, h: 50, label: 'Tool calib', size: 20, onPress: () => toolcal.open(), active: () => !!(toolcal && toolcal.panel.mesh.visible) },
       { type: 'label', x: 336, y: 462, w: 210, h: 50, size: 14, color: '#ffe08a', label: () => (xr && xr.calib ? xr.calib.msg : '') },
-      { type: 'button', x: 20, y: 522, w: 520, h: 50, size: 20, label: () => `In hand: ${HAND_TOOLS[app.state.handTool][1]} (tap = next)`, onPress: () => app.nextHandTool(), active: () => app.state.handTool > 0 },
+      { type: 'button', x: 20, y: 522, w: 330, h: 50, size: 19, label: () => `In hand: ${HAND_TOOLS[app.state.handTool][1]} (tap = next)`, onPress: () => app.nextHandTool(), active: () => app.state.handTool > 0 },
+      { type: 'button', x: 358, y: 522, w: 182, h: 50, size: 19, label: () => `PFN wire: ${entry && entry.mode === 'trigger' ? 'Trigger' : 'Hand'}`,
+        onPress: () => { if (entry) entry.mode = entry.mode === 'hand' ? 'trigger' : 'hand'; }, active: () => !!(entry && entry.mode === 'trigger') },
     ],
   });
 }
@@ -656,6 +658,12 @@ async function start() {
   dhs = new DHS({ sim, fracView, patient, volume: assets.volume, meta: assets.meta, sounds });
   tools.root.add(dhs.drill, dhs.guideFree);
   entry = new EntryWire(tools, fracView, patient, sim);
+  entry.huAt = p => dhs.huAt(p);
+  entry.fb = (s, load, drilling) => {
+    if (drilling) { drillingNow = true; sounds.drill(true, load); }
+    xr.pulse(s, 0.15 + 0.6 * load, 30);
+  };
+  tools.onEntryMove = (pose, s) => entry.holdMove(pose, s, xr, frameDt);
   hud.setProgress(0.96, 'Letting the muscles displace the fracture…');
   await new Promise(r => setTimeout(r, 30));
   sim.settle(5);
