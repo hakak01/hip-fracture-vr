@@ -36,10 +36,10 @@
 - Dec 2026: Bone inspect (js/inspect.js): blue ring over distal thigh. VR grip = lift a copy of pelvis + femur out (real ones hidden), move/turn freely, let go = stays in air. Bring back within 12 cm of body = snaps back.
 - Dec 2026: Bone inspect: Schanz pin, angle guide, DHS wire, PFN entry wire in bone, and a held awl / entry wire whose tip touches bone (≤5 mm) now come out with the bones.
 - Dec 2026: PFN entry wire in VR: free on the bone surface (angle follows hand); once tip is 2 mm in bone the angle is locked, only in/out. VR panel button "PFN wire: Hand / Trigger": Hand = wire moves with hand; Trigger = harder pull drills faster, slower in hard bone, B/Y pulls back. Pull out fully = free again. Let go in bone = stays. Also in "In hand" list (PFN wire).
-- Dec 2026: Look: leg skin has soft blotches + faint veins (made in code, warmer colour). Foot holder is now an upright padded black boot (ankle cuff, heel cup, Velcro straps, buckles), sole plate, clamp and traction bar below.
+- Dec 2026: Look: leg skin has soft blotches + faint veins (made in code, warmer colour). Foot holder is now an upright padded black boot (ankle cuff, heel cup, Velcro straps, buckles), sole plate. Boot now joined to a traction frame (bar from sole → clamp → upright post → leg spar from a pivot near the perineal post → caster leg to floor); frame follows the foot. Old fixed room spar removed.
 
 ## Current task
-Quest: check new leg skin + boot look. Toes covered? Still smooth?
+Quest: check new leg skin, boot + traction frame (follows foot when pulled/turned?). Still smooth?
 Quest: test PFN wire Hand / Trigger modes (angle lock at 2 mm, speeds, B/Y back).
 Quest: In hand → Curved awl: awl tip at real rod tip? Bend direction OK (Tool calib → Awl → curve X/Y to turn it)?
 Quest: test bone inspect ring: easy to grab? Snap back OK? Wires/awl come out with bones?

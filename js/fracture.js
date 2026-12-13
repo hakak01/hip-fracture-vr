@@ -1,6 +1,7 @@
 // Shows the physics: fragment meshes, Schanz pin, traction boot, muscle lines (coloured by stretch)
 // and a skin that follows the leg. Everything here lives in the patient frame (mm).
 import * as THREE from 'three';
+import { TABLE_TOP } from './room.js';
 
 // cheap 3D value noise for the skin pattern (GLSL)
 const SKIN_NOISE = `
@@ -105,15 +106,60 @@ export class FractureView {
     }
     add(new THREE.TorusGeometry(67, 8, 6, 28), strapMat, x, h.y + 40, zc - 60).scale.set(1, 1, 1.5);
     add(new THREE.BoxGeometry(12, 26, 20), buckleMat, x - 68, h.y + 40, zc - 60);
-    // sole plate + clamp below it + traction bar to the table's traction unit
+    // sole plate + traction bar out of its lower part + clamp block (all move with the foot)
     add(new THREE.BoxGeometry(135, yt - yb + 20, 12), frameMat, x, cyy, sz);
-    add(new THREE.BoxGeometry(24, 70, 24), this.steel, x, yb - 35, sz);
-    add(new THREE.CylinderGeometry(18, 18, 44, 16), frameMat, x, yb - 80, sz);
-    add(new THREE.CylinderGeometry(12, 12, 30, 12), buckleMat, x + 30, yb - 80, sz).rotation.z = Math.PI / 2;
-    add(new THREE.CylinderGeometry(10, 10, 240, 12), this.steel, x, yb - 80, sz + 130, Math.PI / 2);
+    add(new THREE.BoxGeometry(60, 40, 30), frameMat, x, yb + 60, sz + 20);
+    add(new THREE.CylinderGeometry(11, 11, 150, 12), frameMat, x, yb + 60, sz + 100, Math.PI / 2);
+    add(new THREE.BoxGeometry(40, 46, 40), this.steel, x, yb + 60, sz + 170);
+    add(new THREE.CylinderGeometry(9, 9, 34, 12), buckleMat, x - 34, yb + 60, sz + 170).rotation.z = Math.PI / 2;
+    this.clampRest = new THREE.Vector3(x, yb + 60, sz + 170);
+    this.buildTractionFrame(frameMat, buckleMat);
     this.D.add(g);
     this.footHandle = box.position.clone();
     this.boot = g;
+  }
+
+  // fixed-height traction frame: upright post under the clamp, leg spar from a pivot near the
+  // perineal post, caster leg to the floor. Re-placed each update so it follows the foot.
+  buildTractionFrame(frameMat, knobMat) {
+    const b = this.patient.meta.body;
+    this.sparY = b.tableY - 170;
+    this.floorY = b.tableY - TABLE_TOP * 1000;
+    this.sparPivot = new THREE.Vector3(this.clampRest.x * 0.6, this.sparY, 150);
+    const g = new THREE.Group();
+    const unitBox = new THREE.BoxGeometry(1, 1, 1);
+    const unitCyl = new THREE.CylinderGeometry(1, 1, 1, 12);
+    this.tPost = new THREE.Mesh(unitCyl, this.steel);
+    this.tSlide = new THREE.Mesh(new THREE.BoxGeometry(46, 40, 46), this.steel);
+    this.tKnob = new THREE.Mesh(new THREE.CylinderGeometry(10, 14, 30, 12), knobMat);
+    this.tSpar = new THREE.Mesh(unitBox, frameMat);
+    this.tLeg = new THREE.Mesh(unitCyl, this.steel);
+    this.tWheel = new THREE.Mesh(new THREE.CylinderGeometry(35, 35, 30, 16), frameMat);
+    this.tPivot = new THREE.Mesh(new THREE.CylinderGeometry(35, 35, 60, 16), frameMat);
+    this.tPivot.position.copy(this.sparPivot);
+    g.add(this.tPost, this.tSlide, this.tKnob, this.tSpar, this.tLeg, this.tWheel, this.tPivot);
+    this.patient.local.add(g);
+  }
+
+  updateTractionFrame() {
+    const c = this.tmpC || (this.tmpC = new THREE.Vector3());
+    c.copy(this.clampRest).applyMatrix4(this.mD);
+    const sy = this.sparY, top = c.y + 30;
+    this.tPost.position.set(c.x, (sy + top) / 2, c.z);
+    this.tPost.scale.set(13, top - sy, 13);
+    this.tSlide.position.set(c.x, sy + 30, c.z);
+    this.tKnob.position.set(c.x, sy + 30, c.z + 38);
+    this.tKnob.rotation.x = Math.PI / 2;
+    // spar from the pivot to just past the post
+    const p = this.sparPivot, dx = c.x - p.x, dz = c.z + 40 - p.z, L = Math.hypot(dx, dz);
+    this.tSpar.position.set((p.x + c.x) / 2, sy, (p.z + c.z + 40) / 2);
+    this.tSpar.rotation.set(0, Math.atan2(dx, dz), 0);
+    this.tSpar.scale.set(55, 40, L);
+    // caster leg under the spar end
+    this.tLeg.position.set(c.x, (sy + this.floorY + 35) / 2, c.z + 20);
+    this.tLeg.scale.set(18, sy - this.floorY - 35, 18);
+    this.tWheel.position.set(c.x, this.floorY + 35, c.z + 20);
+    this.tWheel.rotation.z = Math.PI / 2;
   }
 
   buildMuscles() {
@@ -202,6 +248,7 @@ export class FractureView {
     this.D.matrix.copy(this.mD);
     this.P.matrixWorldNeedsUpdate = true;
     this.D.matrixWorldNeedsUpdate = true;
+    if (this.tPost) this.updateTractionFrame();
     if (this.uDef) this.uDef.value.copy(this.MqInv).multiply(this.mD).multiply(this.Mq);
     if (this.lineGroup.visible) {
       const d = new THREE.Vector3();

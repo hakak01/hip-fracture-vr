@@ -77,18 +77,11 @@ export function buildRoom(scene) {
   return room;
 }
 
-// Side-dependent furniture (leg spar, well-leg holder). Mirrored with the side choice.
+// Side-dependent furniture (well-leg holder; the leg spar is in fracture.js). Mirrored with the side choice.
 export function buildSideFurniture() {
   const g = new THREE.Group();
   const steel = new THREE.MeshStandardMaterial({ color: 0x9aa4aa, roughness: 0.35, metalness: 0.6 });
   const pad = new THREE.MeshStandardMaterial({ color: 0x23282c, roughness: 0.7 });
-  // spar under the operated leg (patient right = -x)
-  const spar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 1.0), steel);
-  spar.position.set(-0.11, TABLE_TOP - 0.17, 0.62);
-  const sparLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, TABLE_TOP - 0.19), steel);
-  sparLeg.position.set(-0.11, (TABLE_TOP - 0.19) / 2, 1.08);
-  const sparFoot = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.3), steel);
-  sparFoot.position.set(-0.11, 0.015, 1.08);
   // well-leg holder under the lowered contralateral calf
   const holderPost = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.5), steel);
   holderPost.position.set(0.1, 0.25, 0.86);
@@ -96,7 +89,7 @@ export function buildSideFurniture() {
   cradle.position.set(0.1, 0.52, 0.86);
   const holderFoot = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.3), steel);
   holderFoot.position.set(0.1, 0.015, 0.86);
-  g.add(spar, sparLeg, sparFoot, holderPost, cradle, holderFoot);
+  g.add(holderPost, cradle, holderFoot);
   g.userData.cradle = cradle;
   return g;
 }
