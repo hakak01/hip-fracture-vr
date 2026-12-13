@@ -31,10 +31,10 @@
 - Dec 2026: DHS power drill remodelled from photo: black cannulated drill, blue band, silver wire attachment + bent lever, slanted grip, 2 triggers, battery. Drill picked up in either hand now puts its wire along the rod, tip at the real wire tip (DHS profile).
 - Dec 2026: Skin smoothed at load (js/fracture.js smoothSkin, polishSkin, roundButtock): thigh round incl. back, groin/hip/lower belly polished, right buttock/hip rolls rounded.
 - Dec 2026: Biplane button (monitor strip in VR + browser C-arm tab): tap = OFF → AP+LAT → AP+MOD LAT → OFF. Each X-ray/pedal/Live/preset gives both images from virtual C-arms; real C-arm does not move. Tested in browser.
-- Dec 2026: Boot fix: foot stuck out medially. Boot centred on the leg and straight (like a real traction boot); scanned foot (turned out 22°) skin + bones turned straight at load (straightenFoot). Checked in browser: foot inside boot.
+- Dec 2026: Boot fix: foot stuck out medially. Boot centred on the leg and straight (like a real traction boot); scanned foot (turned out 22°) skin + bones turned straight at load (straightenFoot). Checked in browser: foot inside boot. Rotation ball arc re-centred: ball over middle of boot top.
 
 ## Current task
-Quest: boot straight now, foot fully inside (no skin showing)? Ankle looks natural?
+Quest: boot straight now, foot fully inside (no skin showing)? Ankle looks natural? Rotation ball in middle of boot top, still turns the leg right?
 Quest: buttock/hip side rounder now (view from side, like your photo)? Still lumpy anywhere? Load time OK?
 Quest: test Biplane (monitor strip, bottom right): both screens update? Live smooth enough with 2 images?
 Quest: thigh incl. back of thigh normal now? Bone showing anywhere? Load OK? Back of thigh round? Groin/pelvis still lumpy.

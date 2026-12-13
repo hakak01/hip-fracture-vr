@@ -24,9 +24,11 @@ export class FootHandles {
     // rotation: arc round the leg axis (hip -> foot), over the top of the boot
     this.mech = f.clone().sub(H).normalize();
     this.A = H.clone().addScaledVector(this.mech, (zf - H.z) / this.mech.z);
+    this.A.x = h.x + 23; // boot centre (as in fracture.js buildBoot): ball sits over the middle of the boot top
     this.u0 = new THREE.Vector3(0, 1, 0).addScaledVector(this.mech, -this.mech.y).normalize();
     this.w0 = new THREE.Vector3().crossVectors(this.mech, this.u0);
     this.Rr = yt + 35 - this.A.y;
+    this.A.z = zf - this.Rr * this.u0.z; // ball (rot 0) right over the boot top, not toward the head
     // abduction: arc beside the boot, about the vertical through the hip (the real path of the boot)
     this.Hr = H.clone();
     this.ab0 = new THREE.Vector3(f.x - 145, ya, zf - 40);
