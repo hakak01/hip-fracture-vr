@@ -58,7 +58,12 @@ function smoothSkin(geo, M, H, shaft, sLT, wFn, iters = 300) {
   for (const a of rs.values()) a.sort((x, y) => x - y);
   for (let i = 0; i < n; i++) if (u[i]) {
     const a = rs.get(Math.floor(sd[i] / BIN));
-    if (r[i] < 0.6 * a[a.length >> 1]) { u[i] = null; W[i] = 0; }
+    if (r[i] < 0.6 * a[a.length >> 1] && !(u[i].y < -0.3 && sd[i] > sLT - 80)) { u[i] = null; W[i] = 0; }
+  }
+  // round the back of the thigh (flat where it lay on the table): back-facing points move toward the slice's median radius
+  for (let i = 0; i < n; i++) if (u[i]) {
+    const a = rs.get(Math.floor(sd[i] / BIN)), k = 0.85 * W[i] * smoothstep(-0.1, -0.6, u[i].y) * smoothstep(sLT - 80, sLT + 20, sd[i]);
+    r[i] += k * (a[a.length >> 1] - r[i]);
   }
   // neighbours from the triangles
   const idx = geo.index ? geo.index.array : null, nt = (idx ? idx.length : n) / 3, tv = t => (idx ? idx[t] : t);
