@@ -35,9 +35,7 @@
 
 ## Current task
 Quest: awl over wire: put PFN wire in GT, let go. Grab awl, bring tip onto wire top → snaps (buzz)? Push → slides down wire, stops at wire tip? Twist OK? Pull away → comes off?
-Quest: awl steering: in GT, turn handle so bend points medial, push → path goes medial? Turn back → goes lateral? Hits side cortex → slides along into canal (not through)?
-Quest: awl twist: in GT, turn wrist back and forth — awl turns? Goes deeper more easily? Crunch/buzz? Still stops at cortex (stops sooner than before = fix)?
-Quest: awl step 2: push awl into GT tip. Goes in? Speed/resistance OK? Stops at cortex? Red line when hand goes ahead? Buzz + sound? Let go = stays? Pull back = comes out?
+Quest: awl free-hand: push into GT (goes in, stops at cortex, red line, buzz, stays, pulls out); twist (turns, easier deeper, crunch); steer (turn bend medial/lateral → path follows; side cortex → slides into canal).
 Quest: awl on tray looks real? Grab by handle; handle in hand? Bend size OK? In hand → Curved awl too.
 Quest: new C-arm look OK vs your photo? Anything to change (colours, size)?
 Quest: boot straight now, foot fully inside (no skin showing)? Ankle looks natural? Rotation ball in middle of boot top, still turns the leg right?
