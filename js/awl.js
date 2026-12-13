@@ -1,5 +1,5 @@
 // PFNA-II cannulated curved awl (PLAN.md). Step 1: real shape. Step 2: cuts bone (AwlCut). Step 3a: twisting. 3b: steering. 3c: over the wire.
-// Step 4: levering moves the head fragment; crack + perforation warnings.
+// Step 4: levering moves the head fragment; crack + perforation warnings. Step 5: tunnel on the X-ray (js/drr.js).
 // Sizes: Ø 14 mm head, 3.2 mm cannulation (NCT07648719; Synthes 14 mm cannulated awl 03.010.041),
 // cutting point with 3 flutes, Ø 10 mm shaft, T-handle in the bend plane (tells where the tip points).
 // Tool frame (mm): tip at origin, +z from the tip up the shaft to the handle.
@@ -84,6 +84,7 @@ const BACK = 150;  // mm/s: pulling back through the tunnel
 const TWIST = 6;   // rad/s: fastest turn in soft bone
 const rotOf = m => { const q = new THREE.Quaternion(); m.decompose(new THREE.Vector3(), q, new THREE.Vector3()); return q; };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const twistOf = (M, L) => { const q = rotOf(M).multiply(L.q0); return 2 * Math.atan2(q.x * L.a.x + q.y * L.a.y + q.z * L.a.z, q.w); }; // roll about L.a since the lock
 // Step 3b: the bent tip steers. The awl goes where its bent tip points, so turning the handle aims it
 // (twisting back and forth averages out = straight on). Glancing off hard bone (cortex), the tip slides
 // toward the softer side (canal). Hardness for sliding is raw CT, not the awl's own cut.
@@ -157,23 +158,25 @@ export class AwlCut {
     g.updateMatrixWorld();
     const toP = P.matrixWorld.clone().invert(), rel = toP.clone().multiply(g.matrixWorld);
     let h = this.tipOf(rel), W = null;
+    if (this.lock && this.lock.regrab) this.regrab(rel);
     if (!this.lock) {
-      W = this.onRail(h, rel, s, xr);
-      if (W) { h = this.tipOf(rel); this.pose(g, rel); }
+      const snap = rel.clone(); // awl pose: the hand's, or snapped onto the wire
+      W = this.onRail(h, snap, s, xr);
+      if (W) { h = this.tipOf(snap); this.pose(g, snap); }
       if (this.sdf.sample(h.tip) > -LOCK) { this.gap.visible = false; this.sim.lever.active = false; return; }
-      const p0 = this.it.grabAt.clone().applyMatrix4(rel), a = W ? W.u.clone() : new THREE.Vector3(0, 0, 1).transformDirection(rel);
-      this.lock = { rel, u: h.u, tip0: h.tip, depth: LOCK, p0, a, c: W ? h.tip.clone() : p0, q0: rotOf(rel).invert(),
-        S: new THREE.Matrix4(), spin: 0, hand: 0, handPrev: 0, act: 0, last: h.tip.clone(), W };
+      const p0 = this.it.grabAt.clone().applyMatrix4(snap), a = W ? W.u.clone() : new THREE.Vector3(0, 0, 1).transformDirection(snap);
+      this.lock = { rel: snap, u: h.u, tip0: h.tip, depth: LOCK, p0, a, c: W ? h.tip.clone() : p0, q0: rotOf(snap).invert(),
+        S: new THREE.Matrix4(), spin: 0, hand: 0, handPrev: 0, act: 0, last: h.tip.clone(), W,
+        off: W ? rel.clone().invert().multiply(snap) : null, z0: Z.clone().transformDirection(rel) }; // on the wire: hand keeps its snap offset
       this.it.inBone = true;
       xr.pulse(s, 0.8, 60);
     }
-    const L = this.lock;
+    const L = this.lock, H = L.off ? rel.clone().multiply(L.off) : rel; // hand pose (offset from the snap / re-grab)
     const uNow = this.it.tipDir ? this.it.tipDir.clone().negate().transformDirection(this.lockedRel()) : L.u.clone(); // where the bent tip points now
-    const gap = this.it.grabAt.clone().applyMatrix4(rel).sub(L.p0.clone().applyMatrix4(L.S)).dot(uNow);
+    const gap = this.it.grabAt.clone().applyMatrix4(H).sub(L.p0.clone().applyMatrix4(L.S)).dot(uNow);
     let step = 0, load = 0;
     // wrist roll about the shaft (twist part of hand rotation vs. the lock pose), unwrapped
-    const q = rotOf(rel).multiply(L.q0);
-    const roll = 2 * Math.atan2(q.x * L.a.x + q.y * L.a.y + q.z * L.a.z, q.w);
+    const roll = twistOf(H, L);
     L.hand += wrap(roll - L.handPrev); L.handPrev = roll;
     const tipNow = this.tipNow();
     const stOf = p => Math.min(2, Math.max(0, (this.hard(p) - 100) / 900)); // 0 soft, 1 ≈ cortex
@@ -184,7 +187,11 @@ export class AwlCut {
     const sAhead = stOf(ahead);
     const sRing = (stOf(back.clone().addScaledVector(side, 5)) + stOf(back.clone().addScaledVector(side, -5))) / 2;
     const want = L.hand - L.spin, sT = Math.max(sAhead, sRing);
-    const turn = Math.sign(want) * Math.min(Math.abs(want), TWIST * Math.max(0.05, 1 - 0.5 * sT) * dt);
+    // the bent tip sweeps sideways when turning: dense cortex in its way stops the turn (thin GT shell does not)
+    const sw = new THREE.Vector3().crossVectors(L.a, tipNow.clone().sub(L.c.clone().applyMatrix4(L.S)));
+    const sSweep = want && sw.length() > 2 ? stOf(tipNow.clone().addScaledVector(sw.normalize(), 3 * Math.sign(want))) : 0;
+    const free = Math.min(1, Math.max(0, (1.2 - sSweep) / 0.6)); // 1 up to ~650 HU, 0 from ~1200 HU
+    const turn = Math.sign(want) * Math.min(Math.abs(want), TWIST * Math.max(0.05, 1 - 0.5 * sT) * free * dt);
     L.spin += turn;
     L.act += (Math.min(1, Math.abs(turn) / dt / 3) - L.act) * Math.min(1, dt * 4); // 0..1 how much it is twisting
     if (gap < 0) step = Math.max(gap, -BACK * dt);
@@ -212,11 +219,11 @@ export class AwlCut {
       L.last.copy(tip);
     }
     this.pose(g);
-    // step 4: lever. Hand shaft direction (turn the awl has not followed yet removed) vs. the awl's: that tilt about
-    // the entry point is where the hand wants the handle; the spring there turns the head fragment.
-    const lr = this.lockedRel(), ag = this.it.grabAt.clone().applyMatrix4(lr), hg = this.it.grabAt.clone().applyMatrix4(rel);
-    const zl = Z.clone().transformDirection(lr), zh = Z.clone().transformDirection(rel).applyAxisAngle(L.a, L.spin - L.hand);
-    const tgt = ag.clone().sub(L.tip0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(zl, zh)).add(L.tip0);
+    // step 4: lever. Tilt of the hand shaft since the lock / grab (twisting about the shaft is not a tilt, also on
+    // the wire), about the entry point = where the hand wants the handle; the spring there turns the head fragment.
+    const lr = this.lockedRel(), ag = this.it.grabAt.clone().applyMatrix4(lr), hg = this.it.grabAt.clone().applyMatrix4(H);
+    const zh = Z.clone().transformDirection(rel); // the real hand's shaft (not H: the snap offset would turn a twist into a tilt)
+    const tgt = ag.clone().sub(L.tip0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(L.z0, zh)).add(L.tip0);
     const lv = this.sim.lever, F = lv.force, lag = tgt.distanceTo(ag) > 4;
     lv.active = true;
     lv.point.copy(ag);
@@ -232,12 +239,13 @@ export class AwlCut {
     else if (out && !L.perf) { L.perf = true; this.stats.perfs++; this.alarm(s, xr, 'CORTEX PERFORATED - tip out of bone'); }
     else if (F > LEVER_WARN) this.note(`Lever ${F5} N - GT may crack`, '#ffd23f');
     else if (gap > 15 && sT > 0.9) this.note('Hard cortex ahead - change direction', '#ffd23f');
+    else if (Math.abs(want) > 0.3 && free < 0.3) this.note('Tip on cortex - turn back', '#ffd23f');
     else if (F > 15) this.note(`Lever ${F5} N`, '#ffffff');
     // red line from the awl to where the hand is pushing it (handle to handle when levering)
     const show = Math.abs(gap) > 3 || lag;
     this.gap.visible = show;
     if (show) {
-      const a = this.view.worldPoint('P', lag ? ag : tip), b = this.view.worldPoint('P', lag ? hg : h.tip);
+      const a = this.view.worldPoint('P', lag ? ag : tip), b = this.view.worldPoint('P', lag ? hg : this.it.tip.clone().applyMatrix4(H));
       this.gap.geometry.attributes.position.setXYZ(0, a.x, a.y, a.z);
       this.gap.geometry.attributes.position.setXYZ(1, b.x, b.y, b.z);
       this.gap.geometry.attributes.position.needsUpdate = true;
@@ -290,6 +298,27 @@ export class AwlCut {
     return W;
   }
 
+  /** grabbed again while in the bone: the hand takes the awl as it is (no jump, no twist, no lever);
+   *  hand far from the handle ("In hand" button) = it comes out into the hand */
+  regrab(rel) {
+    const L = this.lock, lr = this.lockedRel(), ga = this.it.grabAt;
+    L.regrab = false;
+    if (ga.clone().applyMatrix4(rel).distanceTo(ga.clone().applyMatrix4(lr)) > 120) { this.release(); return; }
+    L.off = rel.clone().invert().multiply(lr);
+    L.z0 = Z.clone().transformDirection(rel);
+    L.handPrev = twistOf(lr, L);
+    L.hand = L.spin;
+    L.leverT = L.pushT = 0;
+  }
+
+  /** Restart: awl back to the tray, holes filled, counts cleared */
+  reset() {
+    this.release();
+    this.cut.fill(0);
+    this.dirty = true;
+    this.stats.cracks = this.stats.perfs = 0;
+  }
+
   release() { this.lock = null; this.it.inBone = false; this.gap.visible = false; this.sim.lever.active = false; }
 
   /** awl pose (group → rest): moved along its (steered) path by S, turned by spin about the shaft */
@@ -313,6 +342,7 @@ export class AwlCut {
     this.gap.visible = false;
     this.sim.lever.active = false;
     if (!this.lock) return false;
+    this.lock.regrab = true;
     const it = this.it;
     it.held = false;
     it.placed = true;
@@ -323,11 +353,10 @@ export class AwlCut {
   /** follow the proximal fragment (call every frame) */
   update() {
     const it = this.it, lb = this.label;
-    lb.visible = performance.now() < this.noteS.until && (it.held || it.placed);
-    if (lb.visible) { it.group.updateMatrixWorld(); it.group.localToWorld(lb.position.copy(it.grabAt)).y += 0.09; }
     if (!it.held) this.sim.lever.active = false;
     if (!it.held && !it.placed && this.lock) this.release(); // sent back to the tray
-    if (!it.placed || !this.lock) return;
-    this.pose(it.group);
+    if (this.lock && (it.placed || it.held)) this.pose(it.group); // after the physics step: no lag behind the head fragment
+    lb.visible = performance.now() < this.noteS.until && (it.held || it.placed);
+    if (lb.visible) { it.group.updateMatrixWorld(); it.group.localToWorld(lb.position.copy(it.grabAt)).y += 0.09; }
   }
 }

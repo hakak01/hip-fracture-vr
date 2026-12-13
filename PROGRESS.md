@@ -30,14 +30,14 @@
 - Dec 2026: C-arm restyled like user's photo: thick silver C + blue cable, dark detector drum with silver rim, round tube, light cart with rounded front, blue stripe, keypad, grey base, wheels, tan brake. Same sizes/moves.
 - Dec 2026: Awl steps 2–3 (AwlCut, js/awl.js): tip 2 mm in bone = angle locked; CT hardness (density²) vs push, cortex stops it, lags hand (red line), 1 mm cut grid, stays when let go, moves with head fragment, on X-ray. Twist turns it, widens hole, eases cancellous. Steers where the bent tip points; slides off cortex into canal. Over the wire: tip within 8 mm/20° of placed PFN wire snaps on, slides/turns only, stops at wire tip.
 - Dec 2026: Awl step 4: awl in bone, tilt the handle = lever (entry point = fulcrum): spring (5 N/mm, js/physics.js lever) turns head fragment at the hip, awl follows. Label above handle: "Lever xx N" (white), ≥60 N yellow "GT may crack", >120 N for 0.3 s = red "GT CRACKED"; push ≥35 mm ahead into cortex 1 s = "CRACK - forced into cortex"; tip out of bone outline = "CORTEX PERFORATED". Alarm sound, strong buzz, counted (stats, for score). Browser test: 10° tilt ≈ 48 N, bone turns 12°; pinned bone 10° = crack; all 3 alarms fire.
-- Dec 2026: Awl step 5: awl cut tunnel shows on AP/lateral X-ray (bone in the 1 mm cut grid removed in the DRR, moves with the fragment). Faint, like real cancellous track. Browser test: tunnel visible in GT + canal, no errors.
+- Dec 2026: Awl step 5: cut tunnel on AP/LAT X-ray (faint, GT cancellous only). Review + browser test (both sides) fixed: re-grab of awl in bone (no jump/spin/false crack; hand far = comes out); over-wire lock was dropped at once, now locks, no false 270 N lever, twist on wire OK; no lag when levering; bent tip cannot twist through dense cortex ("Tip on cortex - turn back"); Restart = awl to tray, holes filled, counts 0.
 
 ## Current task
 Quest: awl step 5: push awl into GT, pull it out, take AP + LAT → faint light track where the awl went? Too faint / too strong?
+Quest: awl: let go in bone, grab again at an angle → no jump, no crack? Restart → holes gone? Deep twist stops at cortex?
 Quest: awl lever: awl in GT, tilt handle → head fragment moves (watch X-ray)? Label "Lever N" readable? Lever hard / blocked → yellow then red crack + sound? Aim awl at cortex + push hard → crack warning? Out through cortex → PERFORATED? Limits OK (tell me "cracks too easily" etc.)?
-Quest: awl over wire: put PFN wire in GT, let go. Grab awl, bring tip onto wire top → snaps (buzz)? Push → slides down wire, stops at wire tip? Twist OK? Pull away → comes off?
-Quest: awl free-hand: push into GT (goes in, stops at cortex, red line, buzz, stays, pulls out); twist (turns, easier deeper, crunch); steer (turn bend medial/lateral → path follows; side cortex → slides into canal).
-Quest: awl on tray looks real? Grab by handle; handle in hand? Bend size OK? In hand → Curved awl too.
+Quest: awl over wire (fixed: did not lock before): put PFN wire in GT, let go. Grab awl, bring tip onto wire top → snaps (buzz)? Push → slides down wire, stops at wire tip? Twist OK? Pull away → comes off?
+Quest: awl looks real on tray, held by handle, bend size OK? Free-hand: push into GT (goes in, stops at cortex, red line, buzz, stays, pulls out); twist (turns, easier deeper, crunch); steer (turn bend medial/lateral → path follows; side cortex → slides into canal).
 Quest: new C-arm look OK vs your photo? Anything to change (colours, size)?
 Quest: boot straight now, foot fully inside (no skin showing)? Ankle looks natural? Rotation ball in middle of boot top, still turns the leg right?
 Quest: buttock/hip side rounder now (view from side, like your photo)? Still lumpy anywhere? Load time OK?

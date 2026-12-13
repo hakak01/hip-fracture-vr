@@ -303,6 +303,7 @@ app.autoReduce = kind => {
 app.restartFracture = () => {
   dhs.removeWire();
   dhs.removeGuide();
+  awlCut.reset(); if (tools.awl.placed) tools.goHome(tools.awl); // awl out, holes filled
   app.scoreText = [];
   hud.hideScore();
   reducer.releaseAll();
