@@ -20,13 +20,16 @@ const SLACK = new THREE.Color(0x6f8896);
 // Thigh skin smoothing: the CT skin has lumps and folds (old patient lying on a table). Each point keeps its
 // level and direction from the thigh's centre line; only its distance from that line (radius) is averaged
 // with its neighbours, so bulges go but the thigh does not shrink. M: mesh -> patient frame. wFn(q) = 0..1.
-function smoothSkin(geo, M, H, shaft, wFn, iters = 300) {
+function smoothSkin(geo, M, H, shaft, sLT, wFn, iters = 300) {
   const pos = geo.attributes.position, n = pos.count;
   const q = [], sd = new Float32Array(n), W = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const v = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(M);
     sd[i] = v.clone().sub(H).dot(shaft);
     W[i] = wFn(v, sd[i]);
+    // posterior thigh sagged in the scan (lay flat on the table): pull skin > 50 mm behind the femur up
+    const back = H.y + sd[i] * shaft.y - v.y - 50;
+    if (back > 0 && W[i]) v.y += back * 0.7 * W[i] * smoothstep(sLT - 80, sLT + 20, sd[i]);
     q.push(v);
   }
   // centre line: mean of the smoothed points in 10 mm slices along the shaft
@@ -80,7 +83,7 @@ function smoothSkin(geo, M, H, shaft, wFn, iters = 300) {
   const Minv = M.clone().invert(), out = new Float32Array(3 * n), v = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
     if (u[i]) v.copy(shaft).multiplyScalar(sd[i]).add(cen(Math.floor(sd[i] / BIN))).addScaledVector(u[i], r[i]).applyMatrix4(Minv);
-    else v.fromBufferAttribute(pos, i);
+    else v.copy(q[i]).applyMatrix4(Minv);
     out[3 * i] = v.x; out[3 * i + 1] = v.y; out[3 * i + 2] = v.z;
   }
   // light polish (Taubin: smooths small wrinkles without shrinking)
@@ -295,7 +298,7 @@ export class FractureView {
     const sLT = s.attach.lt.clone().sub(s.H).dot(s.shaft);
     // smooth the skin from the hip down to just above the knee (right side only); knee and leg stay as scanned
     const sKnee = new THREE.Vector3().fromArray(s.meta.landmarks.kneeCenter).sub(s.H).dot(s.shaft);
-    smoothSkin(mesh.geometry, this.Mq, s.H, s.shaft,
+    smoothSkin(mesh.geometry, this.Mq, s.H, s.shaft, sLT,
       (q, sd) => smoothstep(sLT - 220, sLT - 120, sd) * smoothstep(sKnee - 40, sKnee - 120, sd) * smoothstep(40, -10, q.x));
     pos = mesh.geometry.attributes.position;
     for (let i = 0; i < pos.count; i++) {
