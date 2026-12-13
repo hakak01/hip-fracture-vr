@@ -30,8 +30,10 @@
 - Dec 2026: C-arm restyled like user's photo: thick silver C + blue cable, dark detector drum with silver rim, round tube, light cart with rounded front, blue stripe, keypad, grey base, wheels, tan brake. Same sizes/moves.
 - Dec 2026: Awl steps 2–3 (AwlCut, js/awl.js): tip 2 mm in bone = angle locked; CT hardness (density²) vs push, cortex stops it, lags hand (red line), 1 mm cut grid, stays when let go, moves with head fragment, on X-ray. Twist turns it, widens hole, eases cancellous. Steers where the bent tip points; slides off cortex into canal. Over the wire: tip within 8 mm/20° of placed PFN wire snaps on, slides/turns only, stops at wire tip.
 - Dec 2026: Awl step 4: awl in bone, tilt the handle = lever (entry point = fulcrum): spring (5 N/mm, js/physics.js lever) turns head fragment at the hip, awl follows. Label above handle: "Lever xx N" (white), ≥60 N yellow "GT may crack", >120 N for 0.3 s = red "GT CRACKED"; push ≥35 mm ahead into cortex 1 s = "CRACK - forced into cortex"; tip out of bone outline = "CORTEX PERFORATED". Alarm sound, strong buzz, counted (stats, for score). Browser test: 10° tilt ≈ 48 N, bone turns 12°; pinned bone 10° = crack; all 3 alarms fire.
+- Dec 2026: Awl step 5: awl cut tunnel shows on AP/lateral X-ray (bone in the 1 mm cut grid removed in the DRR, moves with the fragment). Faint, like real cancellous track. Browser test: tunnel visible in GT + canal, no errors.
 
 ## Current task
+Quest: awl step 5: push awl into GT, pull it out, take AP + LAT → faint light track where the awl went? Too faint / too strong?
 Quest: awl lever: awl in GT, tilt handle → head fragment moves (watch X-ray)? Label "Lever N" readable? Lever hard / blocked → yellow then red crack + sound? Aim awl at cortex + push hard → crack warning? Out through cortex → PERFORATED? Limits OK (tell me "cracks too easily" etc.)?
 Quest: awl over wire: put PFN wire in GT, let go. Grab awl, bring tip onto wire top → snaps (buzz)? Push → slides down wire, stops at wire tip? Twist OK? Pull away → comes off?
 Quest: awl free-hand: push into GT (goes in, stops at cortex, red line, buzz, stays, pulls out); twist (turns, easier deeper, crunch); steer (turn bend medial/lateral → path follows; side cortex → slides into canal).
@@ -45,8 +47,7 @@ Quest: grab drill from tray (either hand): wire along rod, tip at real tip? Chec
 Quest: 3 white foot balls (easy to grab? right way?); leg skin, boot + traction frame follow foot?
 Quest: PFN wire: tip on bone, pull trigger → wire drills in by itself, hand still? Speed OK? B/Y back? Hand mode still works?
 Quest: In hand → Curved awl: awl tip at real rod tip? Bend direction OK (Tool calib → Awl → curve X/Y to turn it)?
-Quest: bone inspect ring (grab, snap back, wires come out?); "In hand" on real rod, Schanz profile, LIVE + Instant C-arm.
-Quest: retest block calibration: table/C-arm level, near real floor? Box on femur, GT tip right? Numbers within ~5 mm / 3°?
+Quest: bone inspect ring (grab, snap back, wires come out?); "In hand" on real rod, Schanz profile, LIVE + Instant C-arm. Also retest block calibration (table/C-arm level, box on femur, ~5 mm / 3°).
 Quest: held awl / entry wire / DHS wire on the real tool? Fine-tune drag + arrows/ring. Tool calib (MR): Pivot, Axis, Wobble, Touch test.
 
 ## Known bugs
@@ -54,6 +55,6 @@ Quest: held awl / entry wire / DHS wire on the real tool? Fine-tune drag + arrow
 - After "Place on table", C-arm/monitor bases may float or sink if real table height ≠ 92 cm.
 
 ## Next step
-Awl step 5 (PLAN.md): cut tunnel shows on AP/lateral X-ray.
+Awl step 6 (PLAN.md): score entry point vs GT tip, direction, depth, breaches, re-entries.
 Quest: Tool calib → DHS wire → Pivot, Axis, Wobble, Touch test. Report numbers. Then block calibration, haptics.
 Test entry wire on Quest. Then PFN: entry awl, entry-point scoring (tip / medial / lateral of GT), menu button. Other ideas: keep C-arm/monitor on real floor after placing; save menu positions.

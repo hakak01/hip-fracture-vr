@@ -132,6 +132,7 @@ function expose() {
   carm.beam.visible = true;
   sim.matrixP(drr.fragments[0].matrix);
   sim.matrixD(drr.fragments[1].matrix);
+  if (awlCut?.dirty) { drr.cutChanged(); awlCut.dirty = false; } // awl tunnel shows on the X-ray
   const p = projectionLocal();
   drr.shoot(p.screen, p, collectMetal(), {
     label: carm.viewName(), angles: carm.angleText(), count: app.state.shots, seconds: app.state.seconds,
@@ -693,6 +694,7 @@ async function start() {
   };
   tools.onEntryMove = (pose, s) => entry.holdMove(pose, s, xr, frameDt);
   awlCut = new AwlCut(tools, fracView, sim, entry.gt); // awl cuts bone, stops at cortex (PLAN.md step 2)
+  drr.setCut(awlCut.cut, awlCut.o, awlCut.n);          // cut tunnel shows on X-ray (step 5)
   awlCut.huAt = p => dhs.huAt(p);
   awlCut.wire = () => entry.axis(); // over-the-wire mode (step 3c)
   awlCut.fb = (s, load, moving) => {

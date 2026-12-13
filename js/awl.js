@@ -140,7 +140,7 @@ export class AwlCut {
     for (let x = -r; x <= r; x++) for (let y = -r; y <= r; y++) for (let z = -r; z <= r; z++) {
       if (x * x + y * y + z * z > r * r) continue;
       const n = this.idx(q.set(c.x + x, c.y + y, c.z + z));
-      if (n >= 0) this.cut[n] = 1;
+      if (n >= 0 && !this.cut[n]) { this.cut[n] = 255; this.dirty = true; } // 255 = full on the X-ray texture
     }
   }
 

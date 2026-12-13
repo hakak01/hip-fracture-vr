@@ -21,6 +21,9 @@ const fragmentShader = /* glsl */`
   precision highp sampler3D;
   uniform sampler3D uVol;   // r: static attenuation (HU-coded), g: moving-bone excess
   uniform sampler3D uMemb;  // r: proximal fragment membership, g: distal (linear filtered = smooth edges)
+  uniform sampler3D uCut;   // awl cut tunnel (1 = removed), rest frame, 1 mm grid
+  uniform vec3 uCutO;
+  uniform vec3 uCutN;
   uniform vec3 uCorner;
   uniform vec3 uSize;
   uniform vec3 uSrc;
@@ -127,6 +130,8 @@ const fragmentShader = /* glsl */`
           if (all(greaterThanEqual(tq, vec3(0.0))) && all(lessThanEqual(tq, vec3(1.0)))) {
             vec2 mm = texture(uMemb, tq).rg;
             float w = k == 0 ? mm.r : mm.g;
+            vec3 tc = (q - uCutO) / uCutN;
+            if (w > 0.0 && all(greaterThanEqual(tc, vec3(0.0))) && all(lessThanEqual(tc, vec3(1.0)))) w *= 1.0 - texture(uCut, tc).r;
             if (w > 0.0) mu += w * uMuW * uBoneGain * texture(uVol, tq).g * 3.06;
           }
         }
@@ -171,6 +176,16 @@ function boxBlur(src, dst, tmp, w, h, r) {
   }
 }
 
+function cutTex(data, n) {
+  const t = new THREE.Data3DTexture(data, n[0], n[1], n[2]);
+  t.format = THREE.RedFormat;
+  t.type = THREE.UnsignedByteType;
+  t.minFilter = t.magFilter = THREE.LinearFilter; // smooth tunnel edges
+  t.unpackAlignment = 1;
+  t.needsUpdate = true;
+  return t;
+}
+
 export class DRR {
   constructor(renderer, volume, meta) {
     this.renderer = renderer;
@@ -203,6 +218,9 @@ export class DRR {
     this.uniforms = {
       uVol: { value: vol },
       uMemb: { value: lab },
+      uCut: { value: cutTex(new Uint8Array(1), [1, 1, 1]) },
+      uCutO: { value: new THREE.Vector3(1e6, 1e6, 1e6) },
+      uCutN: { value: new THREE.Vector3(1, 1, 1) },
       uCorner: { value: new THREE.Vector3().fromArray(vm.corner) },
       uSize: { value: new THREE.Vector3(nx * sp, ny * sp, nz * sp) },
       uSrc: { value: new THREE.Vector3() },
@@ -271,6 +289,16 @@ export class DRR {
     this.sideLetter = 'R';
     this.onImage = null; // callback(view)
   }
+
+  /** Awl cut grid (0/255 per 1 mm voxel, rest frame): bone there is removed on the X-ray. Call cutChanged() after cutting. */
+  setCut(data, origin, n) {
+    const u = this.uniforms;
+    u.uCut.value.dispose();
+    u.uCut.value = cutTex(data, n);
+    u.uCutO.value.copy(origin);
+    u.uCutN.value.set(n[0], n[1], n[2]);
+  }
+  cutChanged() { this.uniforms.uCut.value.needsUpdate = true; }
 
   /** Start a shot. screen = 'AP' | 'LAT'; geom (patient frame, mm); metal = {cyl:[], box:[]}; info for the overlay. */
   shoot(screen, geom, metal = { cyl: [], box: [] }, info = {}) {
