@@ -17,6 +17,92 @@ const UPV = new THREE.Vector3(0, 1, 0);
 const smoothstep = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 const SLACK = new THREE.Color(0x6f8896);
 
+// Thigh skin smoothing: the CT skin has lumps and folds (old patient lying on a table). Each point keeps its
+// level and direction from the thigh's centre line; only its distance from that line (radius) is averaged
+// with its neighbours, so bulges go but the thigh does not shrink. M: mesh -> patient frame. wFn(q) = 0..1.
+function smoothSkin(geo, M, H, shaft, wFn, iters = 300) {
+  const pos = geo.attributes.position, n = pos.count;
+  const q = [], sd = new Float32Array(n), W = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const v = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(M);
+    sd[i] = v.clone().sub(H).dot(shaft);
+    W[i] = wFn(v, sd[i]);
+    q.push(v);
+  }
+  // centre line: mean of the smoothed points in 10 mm slices along the shaft
+  const bins = new Map(), BIN = 10;
+  for (let i = 0; i < n; i++) if (W[i] > 0.01) {
+    const b = Math.floor(sd[i] / BIN);
+    const e = bins.get(b) || { c: new THREE.Vector3(), k: 0 };
+    e.c.add(q[i].clone().addScaledVector(shaft, -sd[i])); e.k++; bins.set(b, e);
+  }
+  const keys = [...bins.keys()].sort((a, b) => a - b);
+  if (!keys.length) return;
+  const cen = b => {
+    const bb = Math.min(keys[keys.length - 1], Math.max(keys[0], b)), c = new THREE.Vector3(); let k = 0;
+    for (let d = -3; d <= 3; d++) { const e = bins.get(bb + d); if (e) { c.add(e.c); k += e.k; } }
+    return c.divideScalar(k);
+  };
+  const r = new Float32Array(n), u = [];
+  for (let i = 0; i < n; i++) {
+    if (!W[i]) { u.push(null); continue; }
+    const d = q[i].clone().addScaledVector(shaft, -sd[i]).sub(cen(Math.floor(sd[i] / BIN)));
+    r[i] = d.length(); u.push(d.divideScalar(r[i] || 1));
+  }
+  // leave out deep inner points (scan leftovers) so they do not pull the skin inward
+  const rs = new Map();
+  for (let i = 0; i < n; i++) if (u[i]) { const b = Math.floor(sd[i] / BIN); (rs.get(b) || rs.set(b, []).get(b)).push(r[i]); }
+  for (const a of rs.values()) a.sort((x, y) => x - y);
+  for (let i = 0; i < n; i++) if (u[i]) {
+    const a = rs.get(Math.floor(sd[i] / BIN));
+    if (r[i] < 0.6 * a[a.length >> 1]) { u[i] = null; W[i] = 0; }
+  }
+  // neighbours from the triangles
+  const idx = geo.index ? geo.index.array : null, nt = (idx ? idx.length : n) / 3, tv = t => (idx ? idx[t] : t);
+  const deg = new Int32Array(n + 1);
+  for (let t = 0; t < 3 * nt; t++) deg[tv(t) + 1] += 2;
+  for (let i = 0; i < n; i++) deg[i + 1] += deg[i];
+  const nb = new Int32Array(deg[n]), fill = deg.slice(0, n);
+  for (let t = 0; t < nt; t++) for (let e = 0; e < 3; e++) {
+    const a = tv(3 * t + e);
+    nb[fill[a]++] = tv(3 * t + (e + 1) % 3); nb[fill[a]++] = tv(3 * t + (e + 2) % 3);
+  }
+  const r2 = new Float32Array(n);
+  for (let it = 0; it < iters; it++) {
+    for (let i = 0; i < n; i++) {
+      if (!W[i]) { r2[i] = r[i]; continue; }
+      let sum = 0, k = 0;
+      for (let j = deg[i]; j < deg[i + 1]; j++) if (u[nb[j]]) { sum += r[nb[j]]; k++; }
+      r2[i] = k ? r[i] + 0.5 * W[i] * (sum / k - r[i]) : r[i];
+    }
+    r.set(r2);
+  }
+  const Minv = M.clone().invert(), out = new Float32Array(3 * n), v = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    if (u[i]) v.copy(shaft).multiplyScalar(sd[i]).add(cen(Math.floor(sd[i] / BIN))).addScaledVector(u[i], r[i]).applyMatrix4(Minv);
+    else v.fromBufferAttribute(pos, i);
+    out[3 * i] = v.x; out[3 * i + 1] = v.y; out[3 * i + 2] = v.z;
+  }
+  // light polish (Taubin: smooths small wrinkles without shrinking)
+  const D = new Float32Array(3 * n);
+  const pass = f => {
+    for (let i = 0; i < n; i++) {
+      D[3 * i] = D[3 * i + 1] = D[3 * i + 2] = 0;
+      const k0 = deg[i], k = deg[i + 1] - k0;
+      if (!W[i] || !k) continue;
+      let x = 0, y = 0, z = 0;
+      for (let j = k0; j < k0 + k; j++) { const o = 3 * nb[j]; x += out[o]; y += out[o + 1]; z += out[o + 2]; }
+      const c = f * W[i];
+      D[3 * i] = c * (x / k - out[3 * i]); D[3 * i + 1] = c * (y / k - out[3 * i + 1]); D[3 * i + 2] = c * (z / k - out[3 * i + 2]);
+    }
+    for (let i = 0; i < 3 * n; i++) out[i] += D[i];
+  };
+  for (let it = 0; it < 60; it++) { pass(0.5); pass(-0.53); }
+  geo.setAttribute('position', new THREE.BufferAttribute(out, 3));   // decimals (CT skin is stored as whole numbers)
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+}
+
 export function strainColor(e, out = new THREE.Color()) {
   if (e <= 0) return out.copy(SLACK);
   const t = Math.min(1, e / 0.15);         // 0 = just taut (green) ... 15 % stretch = red
@@ -203,10 +289,15 @@ export class FractureView {
     this.patient.local.updateMatrixWorld(true);
     this.Mq = new THREE.Matrix4().copy(this.patient.local.matrixWorld).invert().multiply(mesh.matrixWorld);
     this.MqInv = this.Mq.clone().invert();
-    const pos = mesh.geometry.attributes.position;
+    let pos = mesh.geometry.attributes.position;
     const w = new Float32Array(pos.count);
     const v = new THREE.Vector3();
     const sLT = s.attach.lt.clone().sub(s.H).dot(s.shaft);
+    // smooth the skin from the hip down to just above the knee (right side only); knee and leg stay as scanned
+    const sKnee = new THREE.Vector3().fromArray(s.meta.landmarks.kneeCenter).sub(s.H).dot(s.shaft);
+    smoothSkin(mesh.geometry, this.Mq, s.H, s.shaft,
+      (q, sd) => smoothstep(sLT - 220, sLT - 120, sd) * smoothstep(sKnee - 40, sKnee - 120, sd) * smoothstep(40, -10, q.x));
+    pos = mesh.geometry.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i).applyMatrix4(this.Mq);
       const sd = v.clone().sub(s.H).dot(s.shaft);

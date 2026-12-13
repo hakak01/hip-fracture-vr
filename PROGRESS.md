@@ -7,24 +7,17 @@
 - Dec 2026: bones swapped to lateral viewer's CT (autoPET, NSA 130°); legs straightened; lower leg + foot added.
 - Dec 2026: starting deformity retuned (~10° varus, 14 mm short, 11° ER, 9 mm sag); gluteus maximus added.
 - Dec 2026: "Modified lateral" (AO axial) preset: beam ⟂ neck in neck-shaft plane; buttons in browser bar + VR C-arm panel.
-- Dec 2026: C-arm now rolls under the table for lateral views (as AO): source lateral at hip, intensifier distal between legs. Orbit sign flipped: LAT 90°, MOD LAT ~73°, OBL 30° = 120° (same image as before). Lateral images flipped so they look as before.
-- Dec 2026: orbit limited to 90° (as a real C-arm); 30° oblique view and buttons removed. Monitor strip now has MOD LAT.
+- Dec 2026: C-arm rolls under the table for lateral views (as AO); orbit 0–90°, LAT 90°, MOD LAT ~73°; oblique removed.
 - Dec 2026: Schanz pin now starts on the instrument tray (5th slot). VR: grab it, drop tip near front of hip → goes into neck. "Remove pin" button (VR panel) puts it back on tray. Browser pin sliders insert it automatically. Auto-reduce leaves the pin on the tray (holds the head fragment without it).
-
 - Dec 2026: MR step 1: "Enter MR" button (Quest only) starts passthrough; virtual walls, floor and lamp hidden, table/patient/C-arm stay. "Exit VR" panel button ends it.
 - Dec 2026: MR step 2: "Place on table" button (VR panel): rest controller on real table at hip, press trigger → virtual table top + hip move there (xr.placeAt). Thumbstick walking off in MR.
 - Dec 2026: Grip (side button) while pointing at a menu or monitor screen = move it; while holding, stick up/down = farther/closer, left/right = size (xr.startMove/updateMoves). Monitor screens+buttons are one movable `monitor.head`; side change resets it.
-
 - Dec 2026: "Place on table" now also turns the patient: feet point where the controller tip points.
-
 - Dec 2026: PFN step 1: orange-handle 3.2 mm entry wire on tray (6th slot). VR: drop tip within 10 cm of greater trochanter tip → stays in bone, moves with head fragment, shows on X-ray; grab again to move. Browser: PFN tab sliders (ML/AP shift, tilts) + Remove. Reduction panel: "Remove PFN entry wire".
-
 - Dec 2026: MR rod calibration step 1: "Calibrate rod" (VR panel): tip in dent, trigger, rotate 5 s → least-squares pivot fit (js/calib.js), saved per hand in localStorage, yellow ball at tip. Rejects error > 3 mm.
-
 - Dec 2026: Tool calibration (js/toolcal.js): "Tool calib" button → panel. Awl/PFN wire/DHS wire profiles (saved per tool), fine-tune with sticks, pivot (10 s) + axis (slide 5 s) fits, touch/angle/wobble tests, live readout, bone nudge (MR only). Tracked tool shows on X-rays. Solvers checked with fake data, not yet on Quest.
 - Dec 2026: Fine-tune easier (step C): coloured arrows at tool tip (red X, green Y, blue Z; bright = active, stick up = along it), white ring = active turn axis; plain words on panel (sideways, up/down, back/forward; tilt, swing, twist). Step B: in Fine-tune tool, other hand holds trigger (not on menu) = drag yellow tool, wrist twist turns it; let go = saved. Sticks still for the last mm. Fine-tune tool now thick bright see-through tube + 5 mm tip ball (was too hard to see).
 - Dec 2026: Held tools follow calibration (tip, angle, length) in the calibrated hand: PFN entry wire = PFN-wire profile, DHS drill wire = DHS profile. New magenta awl on tray (far end) = awl profile, straight or curved, any hand. Held calibrated wire/awl are magenta (to compare with real rod).
-
 - Dec 2026: Block calibration (Tool calib panel, new row): "Calibrate block" → touch tool tip on top corners A (head end outer), B (head end inner), C (foot end outer), trigger each. Femur moves into the 13.5×8.5×14 cm block: shaft along long side, front up, GT tip at middle of head-end face. Shows width/length/corner error, cyan box outline. "Block ON/OFF", "Reset block". MR only, this session only (not saved). Bone nudge works on top.
 - Dec 2026: Block fixes: real room re-aligned instead of moving patient; turns only about vertical, table/C-arm drop to block height.
 - Dec 2026: LIVE fluoroscopy button (monitor strip in VR + browser C-arm tab): keeps taking images where the C-arm is, adds real screening time; press again to stop. "Instant C-arm" button: AP/LAT/MOD LAT jump at once, no swing.
@@ -34,11 +27,12 @@
 - Dec 2026: Bone inspect: Schanz pin, angle guide, DHS wire, PFN entry wire in bone, and a held awl / entry wire whose tip touches bone (≤5 mm) now come out with the bones.
 - Dec 2026: PFN entry wire in VR: free on the bone surface (angle follows hand); once tip is 2 mm in bone the angle is locked, only in/out. VR panel button "PFN wire: Hand / Trigger": Hand = wire moves with hand; Trigger = harder pull drills faster, slower in hard bone, B/Y pulls back. Pull out fully = free again. Let go in bone = stays. Also in "In hand" list (PFN wire).
 - Dec 2026: Look: leg skin has soft blotches + faint veins (made in code, warmer colour). Foot holder: L-shaped padded boot (leg sleeve, rounded heel bend, upright foot part, padded rims, flat dark Velcro straps incl. diagonal ankle strap, metal D-rings), sole plate. Boot now joined to a traction frame (bar from sole → clamp → upright post → leg spar from a pivot near the perineal post → caster leg to floor); frame follows the foot. Old fixed room spar removed.
-
 - Dec 2026: VR foot balls (js/handles.js): 3 white balls on white lines by the boot. Grip + slide: straight line under calf = traction (0–60 mm), arc over boot = int/ext rotation (±60°), arc beside boot = abd/add (−20…30°). Drive the browser foot sliders; buzz at line ends. VR + MR. Fix: lines now follow the boot (rotation ball stays on boot top, abd arc = real swing about the hip); tested in browser, no errors.
 - Dec 2026: DHS power drill remodelled from photo: black cannulated drill, blue band, silver wire attachment + bent lever, slanted grip, 2 triggers, battery. Drill picked up in either hand now puts its wire along the rod, tip at the real wire tip (DHS profile).
+- Dec 2026: Thigh skin smoothed at load (js/fracture.js smoothSkin): radius around thigh centre line averaged + light polish, hip to above knee, right side; knee/leg/groin/pelvis as scanned. ~0.4 s at load.
 
 ## Current task
+Quest: thigh looks normal now? Bone showing anywhere (trochanter, knee)? Load still OK? Groin/pelvis still lumpy (not done yet).
 Quest: grab drill from tray (either hand): wire along rod, tip at real tip? Check drill look.
 Quest: test the 3 white foot balls (easy to grab? right direction? balls in a good place vs image?).
 Quest: check new leg skin, boot + traction frame (follows foot when pulled/turned?). Still smooth?
@@ -56,5 +50,6 @@ Test Tool calib on Quest (MR): Pivot, Axis, Wobble, Touch test. "Calibrate rod" 
 - After "Place on table", C-arm/monitor bases may float or sink if real table height ≠ 92 cm.
 
 ## Next step
+If OK: also smooth groin/pelvis skin, or cover hip with a drape (like real surgery). Maybe a smoothing slider in tuning.
 Quest: Tool calib → DHS wire → Pivot, Axis, Wobble, Touch test. Report numbers. Then block calibration, haptics.
 Test entry wire on Quest. Then PFN: entry awl, entry-point scoring (tip / medial / lateral of GT), menu button. Other ideas: keep C-arm/monitor on real floor after placing; save menu positions.
