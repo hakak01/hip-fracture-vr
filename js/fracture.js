@@ -111,6 +111,54 @@ function smoothSkin(geo, M, H, shaft, sLT, wFn, iters = 300) {
   geo.computeBoundingSphere();
 }
 
+// Buttock/hip rounding: the scan lay on the table, so the right hip/buttock bulges down in lumpy rolls with creases.
+// Like smoothSkin, but around the body's long axis: in 10 mm slices each outer-side / back point keeps its level and
+// direction from the slice centre; only its distance (radius) is averaged with its neighbours. wFn(q) = 0..1.
+function roundButtock(geo, M, wFn, iters = 300) {
+  const pos = geo.attributes.position, n = pos.count, q = [], W = new Float32Array(n), F = new Float32Array(n), BIN = 10;
+  const bins = new Map();
+  for (let i = 0; i < n; i++) {
+    const v = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(M);
+    q.push(v); W[i] = v.x < -15 ? wFn(v) : 0;
+    if (W[i] > 0.001) {
+      const b = Math.floor(v.z / BIN), e = bins.get(b) || { x: 0, y: 0, k: 0 };
+      e.x += v.x; e.y += v.y; e.k++; bins.set(b, e);
+    }
+  }
+  const cen = z => {   // slice centre, averaged over ±3 slices
+    const b0 = Math.floor(z / BIN); let x = 0, y = 0, k = 0;
+    for (let d = -3; d <= 3; d++) { const e = bins.get(b0 + d); if (e) { x += e.x; y += e.y; k += e.k; } }
+    return k ? [x / k, y / k] : null;
+  };
+  const r = new Float32Array(n), ux = new Float32Array(n), uy = new Float32Array(n), C = [], ok = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    C.push(null); if (W[i] <= 0.001) continue;
+    const c = cen(q[i].z); if (!c) continue;
+    const dx = q[i].x - c[0], dy = q[i].y - c[1]; r[i] = Math.hypot(dx, dy); if (r[i] < 1) continue;
+    ux[i] = dx / r[i]; uy[i] = dy / r[i]; C[i] = c; ok[i] = 1;
+    F[i] = W[i] * smoothstep(0.3, -0.2, ux[i]) * smoothstep(0.4, -0.1, uy[i]);   // outer side and back only
+  }
+  const idx = geo.index ? geo.index.array : null, nt = (idx ? idx.length : n) / 3, tv = t => (idx ? idx[t] : t);
+  const nb = Array.from({ length: n }, () => []);
+  for (let t = 0; t < nt; t++) for (let e = 0; e < 3; e++) nb[tv(3 * t + e)].push(tv(3 * t + (e + 1) % 3), tv(3 * t + (e + 2) % 3));
+  const act = []; for (let i = 0; i < n; i++) if (F[i] > 0.001) act.push(i);
+  const r2 = new Float32Array(n);
+  for (let it = 0; it < iters; it++) {
+    r2.set(r);
+    for (const i of act) {
+      let s = 0, k = 0; for (const j of nb[i]) if (ok[j]) { s += r[j]; k++; }
+      if (k) r2[i] = r[i] + 0.5 * F[i] * (s / k - r[i]);
+    }
+    r.set(r2);
+  }
+  const Minv = M.clone().invert(), out = new Float32Array(3 * n), v = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    if (F[i] > 0.001) v.set(C[i][0] + ux[i] * r[i], C[i][1] + uy[i] * r[i], q[i].z); else v.copy(q[i]);
+    v.applyMatrix4(Minv); out[3 * i] = v.x; out[3 * i + 1] = v.y; out[3 * i + 2] = v.z;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(out, 3));
+}
+
 // Groin/pelvis polish: the scan has deep folds and lumps here. Plain Taubin smoothing of the positions
 // (both sides), weight wFn(q) = 0..1 in the patient frame. Many passes = larger lumps go, little shrinking.
 function polishSkin(geo, M, wFn, iters = 500) {
@@ -346,6 +394,8 @@ export class FractureView {
     const sKnee = new THREE.Vector3().fromArray(s.meta.landmarks.kneeCenter).sub(s.H).dot(s.shaft);
     smoothSkin(mesh.geometry, this.Mq, s.H, s.shaft, sLT,
       (q, sd) => smoothstep(sLT - 220, sLT - 120, sd) * smoothstep(sKnee - 40, sKnee - 120, sd) * smoothstep(40, -10, q.x));
+    // round out the lumpy buttock/hip (right side, iliac crest to upper thigh), then polish groin,
+    roundButtock(mesh.geometry, this.Mq, q => smoothstep(-200, -140, q.z) * smoothstep(300, 180, q.z));
     // then polish groin, hip and lower belly (both sides): z = patient inferior, 0 = level of the hip centres
     polishSkin(mesh.geometry, this.Mq, q => smoothstep(-200, -120, q.z) * smoothstep(sLT + 180, sLT + 60, q.z));
     pos = mesh.geometry.attributes.position;

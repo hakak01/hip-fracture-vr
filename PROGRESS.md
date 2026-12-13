@@ -30,11 +30,11 @@
 - Dec 2026: VR foot balls (js/handles.js): 3 white balls on white lines by the boot. Grip + slide: straight line under calf = traction (0–60 mm), arc over boot = int/ext rotation (±60°), arc beside boot = abd/add (−20…30°). Drive the browser foot sliders; buzz at line ends. VR + MR. Fix: lines now follow the boot (rotation ball stays on boot top, abd arc = real swing about the hip); tested in browser, no errors.
 - Dec 2026: DHS power drill remodelled from photo: black cannulated drill, blue band, silver wire attachment + bent lever, slanted grip, 2 triggers, battery. Drill picked up in either hand now puts its wire along the rod, tip at the real wire tip (DHS profile).
 - Dec 2026: Thigh skin smoothed at load (js/fracture.js smoothSkin): radius around thigh centre line averaged + light polish, hip to above knee, right side; knee/leg/groin/pelvis as scanned. Sagging, flat posterior thigh (scan lay on table) pulled up and rounded below LT.
-- Dec 2026: Groin/hip/lower belly skin polished at load (js/fracture.js polishSkin, both sides): small lumps and folds smoothed. Big fold under buttock (scan lay on table) partly remains.
+- Dec 2026: Groin/hip/lower belly skin polished at load (js/fracture.js polishSkin, both sides): small lumps and folds smoothed. Then lumpy right buttock/hip rolls rounded (roundButtock: radius around body axis averaged, outer side + back, iliac crest to upper thigh).
 - Dec 2026: Biplane button (monitor strip in VR + browser C-arm tab): tap = OFF → AP+LAT → AP+MOD LAT → OFF. Each X-ray/pedal/Live/preset gives both images from virtual C-arms; real C-arm does not move. Tested in browser.
 
 ## Current task
-Quest: groin/hip skin smoother now? Still lumpy anywhere? Load time OK?
+Quest: buttock/hip side rounder now (view from side, like your photo)? Still lumpy anywhere? Load time OK?
 Quest: test Biplane (monitor strip, bottom right): both screens update? Live smooth enough with 2 images?
 Quest: thigh incl. back of thigh normal now? Bone showing anywhere? Load OK? Back of thigh round? Groin/pelvis still lumpy.
 Quest: grab drill from tray (either hand): wire along rod, tip at real tip? Check drill look.
@@ -54,6 +54,6 @@ Test Tool calib on Quest (MR): Pivot, Axis, Wobble, Touch test. "Calibrate rod" 
 - After "Place on table", C-arm/monitor bases may float or sink if real table height ≠ 92 cm.
 
 ## Next step
-If groin still not good: lift buttock fold, or cover hip with a drape (like real surgery). Maybe a smoothing slider in tuning.
+If hip still not good: cover hip with a drape (like real surgery). Maybe a smoothing slider in tuning.
 Quest: Tool calib → DHS wire → Pivot, Axis, Wobble, Touch test. Report numbers. Then block calibration, haptics.
 Test entry wire on Quest. Then PFN: entry awl, entry-point scoring (tip / medial / lateral of GT), menu button. Other ideas: keep C-arm/monitor on real floor after placing; save menu positions.
