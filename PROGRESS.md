@@ -35,7 +35,7 @@
 - Dec 2026: PFN entry wire in VR: free on the bone surface (angle follows hand); once tip is 2 mm in bone the angle is locked, only in/out. VR panel button "PFN wire: Hand / Trigger": Hand = wire moves with hand; Trigger = harder pull drills faster, slower in hard bone, B/Y pulls back. Pull out fully = free again. Let go in bone = stays. Also in "In hand" list (PFN wire).
 - Dec 2026: Look: leg skin has soft blotches + faint veins (made in code, warmer colour). Foot holder: L-shaped padded boot (leg sleeve, rounded heel bend, upright foot part, padded rims, flat dark Velcro straps incl. diagonal ankle strap, metal D-rings), sole plate. Boot now joined to a traction frame (bar from sole → clamp → upright post → leg spar from a pivot near the perineal post → caster leg to floor); frame follows the foot. Old fixed room spar removed.
 
-- Dec 2026: VR foot balls (js/handles.js): 3 white balls on white lines by the boot. Grip + slide: straight line under calf = traction (0–60 mm), arc over boot = int/ext rotation (±60°), arc beside boot = abd/add (−20…30°). Drive the browser foot sliders; buzz at line ends. VR + MR.
+- Dec 2026: VR foot balls (js/handles.js): 3 white balls on white lines by the boot. Grip + slide: straight line under calf = traction (0–60 mm), arc over boot = int/ext rotation (±60°), arc beside boot = abd/add (−20…30°). Drive the browser foot sliders; buzz at line ends. VR + MR. Fix: lines now follow the boot (rotation ball stays on boot top, abd arc = real swing about the hip); tested in browser, no errors.
 
 ## Current task
 Quest: test the 3 white foot balls (easy to grab? right direction? balls in a good place vs image?).
