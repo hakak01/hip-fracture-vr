@@ -1,4 +1,4 @@
-// PFNA-II cannulated curved awl (PLAN.md). Step 1: real shape. Step 2: cuts bone (AwlCut). Step 3a: twisting.
+// PFNA-II cannulated curved awl (PLAN.md). Step 1: real shape. Step 2: cuts bone (AwlCut). Step 3a: twisting. 3b: steering.
 // Sizes: Ø 14 mm head, 3.2 mm cannulation (NCT07648719; Synthes 14 mm cannulated awl 03.010.041),
 // cutting point with 3 flutes, Ø 10 mm shaft, T-handle in the bend plane (tells where the tip points).
 // Tool frame (mm): tip at origin, +z from the tip up the shaft to the handle.
@@ -83,6 +83,10 @@ const BACK = 150;  // mm/s: pulling back through the tunnel
 const TWIST = 6;   // rad/s: fastest turn in soft bone
 const rotOf = m => { const q = new THREE.Quaternion(); m.decompose(new THREE.Vector3(), q, new THREE.Vector3()); return q; };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+// Step 3b: the bent tip steers. The awl goes where its bent tip points, so turning the handle aims it
+// (twisting back and forth averages out = straight on). Glancing off hard bone (cortex), the tip slides
+// toward the softer side (canal). Hardness for sliding is raw CT, not the awl's own cut.
+const SLIDE = 0.4; // sideways slide per unit hardness difference across the tip
 const GRID = { half: 45, up: 25, down: 150 }; // cut grid around the trochanter tip (mm)
 
 export class AwlCut {
@@ -135,12 +139,13 @@ export class AwlCut {
       if (this.sdf.sample(h.tip) > -LOCK) { this.gap.visible = false; return; }
       const p0 = this.it.grabAt.clone().applyMatrix4(rel), a = new THREE.Vector3(0, 0, 1).transformDirection(rel);
       this.lock = { rel, u: h.u, tip0: h.tip, depth: LOCK, p0, a, q0: rotOf(rel).invert(),
-        spin: 0, hand: 0, handPrev: 0, act: 0, last: h.tip.clone() };
+        S: new THREE.Matrix4(), spin: 0, hand: 0, handPrev: 0, act: 0, last: h.tip.clone() };
       this.it.inBone = true;
       xr.pulse(s, 0.8, 60);
     }
     const L = this.lock;
-    const target = LOCK + h.tip.clone().sub(L.tip0).dot(L.u), gap = target - L.depth;
+    const uNow = this.it.tipDir ? this.it.tipDir.clone().negate().transformDirection(this.lockedRel()) : L.u.clone(); // where the bent tip points now
+    const gap = this.it.grabAt.clone().applyMatrix4(rel).sub(L.p0.clone().applyMatrix4(L.S)).dot(uNow);
     let step = 0, load = 0;
     // wrist roll about the shaft (twist part of hand rotation vs. the lock pose), unwrapped
     const q = rotOf(rel).multiply(L.q0);
@@ -149,9 +154,10 @@ export class AwlCut {
     const tipNow = this.tipNow();
     const stOf = p => Math.min(2, Math.max(0, (this.hard(p) - 100) / 900)); // 0 soft, 1 ≈ cortex
     // bone in front of the cut: 3.5 mm ahead of the point, and the Ø 14 head edge (7 mm back, 5 mm out)
-    const side = new THREE.Vector3().crossVectors(L.u, Math.abs(L.u.x) < 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)).normalize();
-    const back = tipNow.clone().addScaledVector(L.u, -7);
-    const sAhead = stOf(tipNow.clone().addScaledVector(L.u, 3.5));
+    const side = new THREE.Vector3().crossVectors(uNow, Math.abs(uNow.x) < 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)).normalize();
+    const side2 = new THREE.Vector3().crossVectors(uNow, side);
+    const back = tipNow.clone().addScaledVector(uNow, -7), ahead = tipNow.clone().addScaledVector(uNow, 3.5);
+    const sAhead = stOf(ahead);
     const sRing = (stOf(back.clone().addScaledVector(side, 5)) + stOf(back.clone().addScaledVector(side, -5))) / 2;
     const want = L.hand - L.spin, sT = Math.max(sAhead, sRing);
     const turn = Math.sign(want) * Math.min(Math.abs(want), TWIST * Math.max(0.05, 1 - 0.5 * sT) * dt);
@@ -167,7 +173,15 @@ export class AwlCut {
     }
     L.depth += step;
     if (L.depth < 0) { this.release(); return; } // out of the bone: free in the hand again
-    const tip = this.tipNow(), w = this.it.tipDir ? this.it.tipDir.clone().negate().transformDirection(this.lockedRel()) : L.u;
+    const dir = uNow.clone();
+    if (step > 0) { // slide off hard bone toward soft
+      const ct = (v, k) => this.huAt ? Math.min(2, Math.max(0, (this.huAt(ahead.clone().addScaledVector(v, k)) - 100) / 900)) : 0;
+      dir.addScaledVector(side, -SLIDE * (ct(side, 3) - ct(side, -3)) / 2)
+        .addScaledVector(side2, -SLIDE * (ct(side2, 3) - ct(side2, -3)) / 2).normalize();
+    }
+    L.S.premultiply(new THREE.Matrix4().makeTranslation(dir.x * step, dir.y * step, dir.z * step));
+    const w = this.it.tipDir ? this.it.tipDir.clone().negate().transformDirection(this.lockedRel()) : uNow;
+    const tip = this.tipNow();
     if (tip.distanceTo(L.last) > 0.5) { // cutting point: Ø 3 at the tip to Ø 14 at 14 mm (swept when turning)
       this.stamp(tip, 2); this.stamp(tip.clone().addScaledVector(w, -7), 4); this.stamp(tip.clone().addScaledVector(w, -14), 7);
       L.last.copy(tip);
@@ -189,10 +203,10 @@ export class AwlCut {
 
   release() { this.lock = null; this.it.inBone = false; this.gap.visible = false; }
 
-  /** awl pose (group → rest): pushed in by depth along u, turned by spin about the shaft */
+  /** awl pose (group → rest): moved along its (steered) path by S, turned by spin about the shaft */
   lockedRel() {
-    const L = this.lock, d = L.depth - LOCK, p = L.p0;
-    return new THREE.Matrix4().makeTranslation(L.u.x * d + p.x, L.u.y * d + p.y, L.u.z * d + p.z)
+    const L = this.lock, p = L.p0;
+    return L.S.clone().multiply(new THREE.Matrix4().makeTranslation(p.x, p.y, p.z))
       .multiply(new THREE.Matrix4().makeRotationAxis(L.a, L.spin))
       .multiply(new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z)).multiply(L.rel);
   }
