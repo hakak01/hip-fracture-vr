@@ -30,10 +30,11 @@
 - Dec 2026: Skin smoothed at load (js/fracture.js smoothSkin, polishSkin, roundButtock): thigh round incl. back, groin/hip/lower belly polished, right buttock/hip rolls rounded.
 - Dec 2026: Biplane button (monitor strip in VR + browser C-arm tab): tap = OFF → AP+LAT → AP+MOD LAT → OFF. Each X-ray/pedal/Live/preset gives both images from virtual C-arms; real C-arm does not move. Tested in browser.
 - Dec 2026: Boot fix: foot stuck out medially. Boot centred on the leg and straight (like a real traction boot); scanned foot (turned out 22°) skin + bones turned straight at load (straightenFoot). Checked in browser: foot inside boot. Rotation ball arc re-centred: ball over middle of boot top.
+- Dec 2026: PFNA-II curved awl step 1 (js/awl.js, PLAN.md): real shape: cutting point with 3 flutes + 3.2 mm hole, Ø 14 mm bent head, Ø 10 shaft, black T-handle in the bend plane, hole at top. Lies on tray (far end, handle out); grab by the handle. Handle sits at your hand. X-ray: thinner point, Ø 14 head, Ø 10 shaft. Old saved awl profile upgraded (keeps calibration).
 - Dec 2026: C-arm restyled like user's photo: thick silver C + blue cable, dark detector drum with silver rim, round tube, light cart with rounded front, blue stripe, keypad, grey base, wheels, tan brake. Same sizes/moves.
 
 ## Current task
-NEW: PFNA-II cannulated curved awl with bone-cutting physics. Plan in PLAN.md, waiting for user OK + awl photo/sizes. Don't code before OK.
+Awl step 1 done. Quest: awl on tray (far end) looks real? Grab by handle; handle in your hand? Bend size OK? In hand → Curved awl too. User wants over-the-wire AND free-hand.
 Quest: new C-arm look OK vs your photo? Anything to change (colours, size)?
 Quest: boot straight now, foot fully inside (no skin showing)? Ankle looks natural? Rotation ball in middle of boot top, still turns the leg right?
 Quest: buttock/hip side rounder now (view from side, like your photo)? Still lumpy anywhere? Load time OK?
@@ -55,6 +56,6 @@ Quest: held awl / entry wire / DHS wire on the real tool? Fine-tune drag + arrow
 - After "Place on table", C-arm/monitor bases may float or sink if real table height ≠ 92 cm.
 
 ## Next step
-If hip still not good: cover hip with a drape (like real surgery). Maybe a smoothing slider in tuning.
+Awl step 2 (PLAN.md): bone hardness from CT + cut grid; awl enters, stops at cortex, lags hand, stays when let go.
 Quest: Tool calib → DHS wire → Pivot, Axis, Wobble, Touch test. Report numbers. Then block calibration, haptics.
 Test entry wire on Quest. Then PFN: entry awl, entry-point scoring (tip / medial / lateral of GT), menu button. Other ideas: keep C-arm/monitor on real floor after placing; save menu positions.

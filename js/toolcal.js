@@ -6,11 +6,12 @@
 import * as THREE from 'three';
 import { Panel } from './panel.js';
 import { gauss } from './calib.js';
+import { makeAwl, AWL } from './awl.js';
 
 const DEG = Math.PI / 180;
-const BEND = 40; // mm: curved part of a curved awl, near the tip
+const BEND = AWL.head; // mm: curved part of a curved awl, near the tip
 const DEFAULTS = {
-  awl: { name: 'PFN entry awl', tip: [0, 0, -180], rot: [0, 0, 0], len: 180, dia: 8, hand: 'right', curved: false, curve: [10, 0] },
+  awl: { name: 'PFNA curved awl', tip: [0, 0, -180], rot: [0, 0, 0], len: 180, dia: 14, hand: 'right', curved: true, curve: [15, 0], v: 2 },
   pfn: { name: 'PFN 3.2 mm wire', tip: [0, 0, -250], rot: [0, 0, 0], len: 250, dia: 3.2, hand: 'right' },
   dhs: { name: 'DHS guide wire', tip: [0, 0, -250], rot: [0, 0, 0], len: 250, dia: 2.5, hand: 'right' },
   schanz: { name: 'Schanz pin', tip: [0, 0, -185], rot: [0, 0, 0], len: 185, dia: 5, hand: 'right' },
@@ -33,6 +34,8 @@ export class ToolCal {
     Object.assign(this, { xr, patient, sim, fracView, entry });
     this.p = {};
     for (const id in DEFAULTS) this.p[id] = Object.assign(clone(DEFAULTS[id]), load('toolcal.' + id, {}));
+    const aw = this.p.awl; // old saved awl -> PFNA-II curved awl (keeps tip/angle calibration)
+    if (!aw.v) { Object.assign(aw, { v: 2, name: DEFAULTS.awl.name, dia: 14, curved: true }); if (aw.curve[0] === 10 && !aw.curve[1]) aw.curve = [15, 0]; save('toolcal.awl', aw); }
     this.id = load('toolcal.active', 'dhs');
     this.track = load('toolcal.track', false);
     this.readout = load('toolcal.readout', true);
@@ -86,10 +89,17 @@ export class ToolCal {
   /** tool path in the tool frame (mm): list of curves */
   path(pr = this.prof) {
     const V = (x, y, z) => new THREE.Vector3(x, y, z);
-    if (!pr.curved) return [new THREE.LineCurve3(V(0, 0, 0), V(0, 0, pr.len))];
-    const a = V(-pr.curve[0], -pr.curve[1], Math.min(BEND, pr.len * 0.5));
+    const len = pr === this.p.awl ? this.awlLen() : pr.len; // awl: T-handle in the hand
+    if (!pr.curved) return [new THREE.LineCurve3(V(0, 0, 0), V(0, 0, len))];
+    const a = V(-pr.curve[0], -pr.curve[1], Math.min(BEND, len * 0.5));
     return [new THREE.QuadraticBezierCurve3(V(0, 0, 0), V(-pr.curve[0], -pr.curve[1], a.z * 0.45), a),
-      new THREE.LineCurve3(a, V(a.x, a.y, pr.len))];
+      new THREE.LineCurve3(a, V(a.x, a.y, len))];
+  }
+
+  /** awl length tip -> T-handle centre (mm) = where the hand (grip) is along the shaft */
+  awlLen() {
+    const g = new THREE.Vector3().applyMatrix4(this.frame('awl').invert());
+    return THREE.MathUtils.clamp(g.z * 1000, 120, 400);
   }
 
   build() {
@@ -169,17 +179,14 @@ export class ToolCal {
   /** solid copy of a tool's shape (metres, tip at origin, +z to handle), straight or curved */
   shape(id) {
     const pr = this.p[id], cp = new THREE.CurvePath();
+    if (id === 'awl') { // real PFNA-II awl: cutting point, Ø 14 head, shaft, T-handle (js/awl.js)
+      const g = makeAwl(this.path(pr), pr.dia / 2, pr.curved ? pr.curve : [1, 0]);
+      g.scale.setScalar(0.001);
+      return g;
+    }
     for (const c of this.path(pr)) cp.add(c);
     const m = new THREE.Mesh(new THREE.TubeGeometry(cp, pr.curved ? 24 : 1, pr.dia / 2, 10, false));
     m.scale.setScalar(0.001);
-    if (id === 'awl') { // pointed tip, like a real awl: cone along the first bit of the path
-      const L = Math.min(18, pr.len * 0.2), a = cp.getPointAt(0), b = cp.getPointAt(Math.min(1, L / cp.getLength()));
-      const c = new THREE.Mesh(new THREE.ConeGeometry(pr.dia / 2 + 0.3, a.distanceTo(b), 12));
-      c.position.copy(a).add(b).multiplyScalar(0.5);
-      c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.clone().sub(b).normalize()); // cone apex at the tip
-      m.add(c);
-      m.userData.cone = c;
-    }
     return m;
   }
 
@@ -211,7 +218,9 @@ export class ToolCal {
     const c = this.path(pr), P = this.patient, pts = [];
     for (let i = 0; i < (pr.curved ? 4 : 1); i++) pts.push(c[0].getPoint(i / 3));
     pts.push(c[c.length - 1].getPoint(1));
-    for (let i = 0; i + 1 < pts.length; i++) out.cyl.push({ a: P.toLocal(pts[i].clone().applyMatrix4(M)), b: P.toLocal(pts[i + 1].clone().applyMatrix4(M)), r: pr.dia / 2, mu: 0.9 });
+    const awl = pr === this.p.awl, R = pr.dia / 2, n = pts.length - 1; // awl: thinner point, Ø 14 head, Ø 10 shaft
+    const r = i => !awl ? R : i === n - 1 ? Math.min(R, AWL.shaft / 2) : i === 0 ? R * 0.75 : R;
+    for (let i = 0; i < n; i++) out.cyl.push({ a: P.toLocal(pts[i].clone().applyMatrix4(M)), b: P.toLocal(pts[i + 1].clone().applyMatrix4(M)), r: r(i), mu: 0.9 });
   }
 
   // ---------- panel ----------

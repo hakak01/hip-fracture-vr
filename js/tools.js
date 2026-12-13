@@ -76,8 +76,9 @@ export class Tools {
     this.onPinDrop = null;            // set by main: returns true if the pin went into the bone
     this.entry = makeTool('entry');   // slot 5: PFN entry guidewire; stays in the bone when dropped at the trochanter
     this.onEntryDrop = null;          // set by main: returns true if the wire stays in the bone
-    // slot 6: PFN entry awl, shaped by its calibration (main sets the mesh with setAwl); tip at the group origin
-    this.awl = { kind: 'awl', group: new THREE.Group(), tip: new THREE.Vector3(), radius: 3, grip: HELD.clone(), held: false };
+    // PFNA-II curved awl (js/awl.js), shaped by its calibration (main sets the mesh with setAwl); tip at the group origin
+    this.awl = { kind: 'awl', group: new THREE.Group(), tip: new THREE.Vector3(), radius: 3, held: false,
+      grip: new THREE.MeshStandardMaterial({ color: 0x2b2f33, roughness: 0.6 }), grabAt: new THREE.Vector3() };
     for (const it of this.items) this.root.add(it.group);
     this.root.add(this.schanz.group, this.entry.group, this.awl.group);
     this.place(1);
@@ -98,7 +99,8 @@ export class Tools {
     const en = this.entry;
     en.home = { pos: this.slots[5].clone(), quat: new THREE.Quaternion() };
     if (!en.held && !en.placed) this.goHome(en);
-    this.awl.home = { pos: new THREE.Vector3(-0.78 * sideSign - 0.215 * sideSign, TABLE_TOP + 0.03, 0.40), quat: new THREE.Quaternion() };
+    // awl lies across the far end of the tray, handle outward, bend flat
+    this.awl.home = { pos: new THREE.Vector3(-0.62 * sideSign, TABLE_TOP + 0.027, 0.62), quat: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2 * sideSign) };
     if (!this.awl.held) this.goHome(this.awl);
   }
 
@@ -106,7 +108,8 @@ export class Tools {
   setAwl(mesh) {
     const it = this.awl;
     for (const c of [...it.group.children]) { c.removeFromParent(); c.traverse(o => o.geometry && o.geometry.dispose()); }
-    mesh.traverse(o => { if (o.isMesh) o.material = it.grip; }); // shaft + pointed tip
+    mesh.traverse(o => { if (o.isMesh && o.userData.handle) o.material = it.grip; }); // T-handle glows when in reach
+    if (mesh.userData.grip) it.grabAt.copy(mesh.userData.grip).multiplyScalar(0.001); // grab it by the handle
     it.group.add(mesh);
   }
 
@@ -140,7 +143,8 @@ export class Tools {
     return [...this.items, this.schanz, this.entry, this.awl].map(it => ({
       id: it.kind,
       radius: 0.1,
-      worldPos: (out = new THREE.Vector3()) => it.group.visible ? it.group.getWorldPosition(out) : out.set(1e3, 1e3, 1e3),
+      worldPos: (out = new THREE.Vector3()) => !it.group.visible ? out.set(1e3, 1e3, 1e3)
+        : it.grabAt ? out.copy(it.grabAt).applyMatrix4(it.group.matrixWorld) : it.group.getWorldPosition(out),
       grab: () => {
         if (it.placed) { // lift out of the bone: keep its current pose
           it.group.matrix.decompose(it.group.position, it.group.quaternion, it.group.scale);

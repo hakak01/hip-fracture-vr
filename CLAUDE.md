@@ -48,6 +48,7 @@ the femoral head centres. Data is a right hip; left is shown by mirroring.
 - `js/tools.js` — VR instruments (Schanz pin, ball spike, lever).
 - `js/tuning.js` — hidden tuning panel.
 - `js/dhs.js` — angle guide, guidewire, drill.
+- `js/awl.js` — PFNA-II cannulated curved awl: shape (later: cutting physics).
 - `js/entry.js` — PFN entry wire (tray, stays in bone, X-ray, PFN-tab sliders).
 - `js/calib.js` — MR rod-tip pivot calibration (localStorage); exports `gauss`.
 - `js/toolcal.js` — MR tool calibration: 3 tool profiles, fine-tune/bone nudge, pivot+axis fit, tests, readout, tool on X-ray.

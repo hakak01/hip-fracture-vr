@@ -26,7 +26,7 @@
   virtual awl lags, gap line shows.
 
 ## Steps (one at a time, test on Quest)
-1. Real awl shape (from user's photo/measurements), tray + "In hand".
+1. DONE: real awl shape (no photo; sizes from sources), tray + "In hand".
 2. Hardness map + cut grid: awl enters bone, stops at cortex, lags behind hand, stays when let go.
 3. Twisting widens hole; curved tip steering; over-the-wire mode.
 4. Levering moves fragments; crack + perforation warnings.
@@ -35,4 +35,4 @@
 
 ## Questions for user
 - Photo of real awl next to a ruler (or: total length, handle, where bend starts, bend angle).
-- Over wire only, or also free-hand?
+- Answer: both over the wire and free-hand.
