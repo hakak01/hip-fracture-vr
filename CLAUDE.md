@@ -43,6 +43,7 @@ the femoral head centres. Data is a right hip; left is shown by mirroring.
 - `js/muscles.js` — muscle and soft-tissue settings (default tuning values).
 - `js/fracture.js` — fragment display, muscle lines, skin.
 - `js/reduce.js` — reduction sliders, Auto-reduce.
+- `js/handles.js` — 3 white VR balls (traction, rotation, abduction) on lines by the boot; drive foot sliders.
 - `js/tools.js` — VR instruments (Schanz pin, ball spike, lever).
 - `js/tuning.js` — hidden tuning panel.
 - `js/dhs.js` — angle guide, guidewire, drill.

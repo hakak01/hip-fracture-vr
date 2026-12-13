@@ -179,6 +179,11 @@ export class HUD {
     sl.value.textContent = `${sl.input.value} ${s.unit}`;
   }
 
+  setSliderValue(id, v) {
+    const sl = this.sliders[id];
+    if (sl) { sl.input.value = Math.round(v); this.sliderText(sl.def); }
+  }
+
   resetSliders() {
     for (const sl of Object.values(this.sliders)) { sl.input.value = 0; this.sliderText(sl.def); }
   }

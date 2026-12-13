@@ -9,7 +9,6 @@
 - Dec 2026: "Modified lateral" (AO axial) preset: beam ⟂ neck in neck-shaft plane; buttons in browser bar + VR C-arm panel.
 - Dec 2026: C-arm now rolls under the table for lateral views (as AO): source lateral at hip, intensifier distal between legs. Orbit sign flipped: LAT 90°, MOD LAT ~73°, OBL 30° = 120° (same image as before). Lateral images flipped so they look as before.
 - Dec 2026: orbit limited to 90° (as a real C-arm); 30° oblique view and buttons removed. Monitor strip now has MOD LAT.
-
 - Dec 2026: Schanz pin now starts on the instrument tray (5th slot). VR: grab it, drop tip near front of hip → goes into neck. "Remove pin" button (VR panel) puts it back on tray. Browser pin sliders insert it automatically. Auto-reduce leaves the pin on the tray (holds the head fragment without it).
 
 - Dec 2026: MR step 1: "Enter MR" button (Quest only) starts passthrough; virtual walls, floor and lamp hidden, table/patient/C-arm stay. "Exit VR" panel button ends it.
@@ -23,13 +22,11 @@
 - Dec 2026: MR rod calibration step 1: "Calibrate rod" (VR panel): tip in dent, trigger, rotate 5 s → least-squares pivot fit (js/calib.js), saved per hand in localStorage, yellow ball at tip. Rejects error > 3 mm.
 
 - Dec 2026: Tool calibration (js/toolcal.js): "Tool calib" button → panel. Awl/PFN wire/DHS wire profiles (saved per tool), fine-tune with sticks, pivot (10 s) + axis (slide 5 s) fits, touch/angle/wobble tests, live readout, bone nudge (MR only). Tracked tool shows on X-rays. Solvers checked with fake data, not yet on Quest.
-- Dec 2026: Fine-tune easier (step C): coloured arrows at tool tip (red X, green Y, blue Z; bright = active, stick up = along it), white ring = active turn axis; plain words on panel (sideways, up/down, back/forward; tilt, swing, twist).
-- Dec 2026: Fine-tune step B: in Fine-tune tool, other hand holds trigger (not on menu) = drag yellow tool, wrist twist turns it; let go = saved. Sticks still for the last mm. Fine-tune tool now thick bright see-through tube + 5 mm tip ball (was too hard to see).
+- Dec 2026: Fine-tune easier (step C): coloured arrows at tool tip (red X, green Y, blue Z; bright = active, stick up = along it), white ring = active turn axis; plain words on panel (sideways, up/down, back/forward; tilt, swing, twist). Step B: in Fine-tune tool, other hand holds trigger (not on menu) = drag yellow tool, wrist twist turns it; let go = saved. Sticks still for the last mm. Fine-tune tool now thick bright see-through tube + 5 mm tip ball (was too hard to see).
 - Dec 2026: Held tools follow calibration (tip, angle, length) in the calibrated hand: PFN entry wire = PFN-wire profile, DHS drill wire = DHS profile. New magenta awl on tray (far end) = awl profile, straight or curved, any hand. Held calibrated wire/awl are magenta (to compare with real rod).
 
 - Dec 2026: Block calibration (Tool calib panel, new row): "Calibrate block" → touch tool tip on top corners A (head end outer), B (head end inner), C (foot end outer), trigger each. Femur moves into the 13.5×8.5×14 cm block: shaft along long side, front up, GT tip at middle of head-end face. Shows width/length/corner error, cyan box outline. "Block ON/OFF", "Reset block". MR only, this session only (not saved). Bone nudge works on top.
-- Dec 2026: Block fix: patient no longer moves into the block (sank into table, X-ray missed hip). Now the real room is re-aligned instead: patient, table and C-arm stay together, real block lines up with the virtual femur. Block OFF / Reset = back to table placement.
-- Dec 2026: Block fix 2: room now turns only about the vertical (no tilt), so table, patient and C-arm stay level; GT tip still lands on the block and table/C-arm drop to match block height.
+- Dec 2026: Block fixes: real room re-aligned instead of moving patient; turns only about vertical, table/C-arm drop to block height.
 - Dec 2026: LIVE fluoroscopy button (monitor strip in VR + browser C-arm tab): keeps taking images where the C-arm is, adds real screening time; press again to stop. "Instant C-arm" button: AP/LAT/MOD LAT jump at once, no swing.
 - Dec 2026: "In hand" button (VR C-arm menu, bottom): tap = next tool in the calibrated hand: none → Guidewire (DHS) → Curved awl → Schanz pin. Real straight rod = shaft; virtual bent tip on it. New Schanz profile in Tool calib. Held awl/pin tip pushes the bone fragments; held awl (bent part too) shows on X-ray.
 - Dec 2026: Curved awl: pointed tip (like PFNA awl) sits exactly at real rod tip; bent part, then shaft along the rod. Not yet awl-calibrated = uses DHS rod calibration.
@@ -38,7 +35,10 @@
 - Dec 2026: PFN entry wire in VR: free on the bone surface (angle follows hand); once tip is 2 mm in bone the angle is locked, only in/out. VR panel button "PFN wire: Hand / Trigger": Hand = wire moves with hand; Trigger = harder pull drills faster, slower in hard bone, B/Y pulls back. Pull out fully = free again. Let go in bone = stays. Also in "In hand" list (PFN wire).
 - Dec 2026: Look: leg skin has soft blotches + faint veins (made in code, warmer colour). Foot holder: L-shaped padded boot (leg sleeve, rounded heel bend, upright foot part, padded rims, flat dark Velcro straps incl. diagonal ankle strap, metal D-rings), sole plate. Boot now joined to a traction frame (bar from sole → clamp → upright post → leg spar from a pivot near the perineal post → caster leg to floor); frame follows the foot. Old fixed room spar removed.
 
+- Dec 2026: VR foot balls (js/handles.js): 3 white balls on white lines by the boot. Grip + slide: straight line under calf = traction (0–60 mm), arc over boot = int/ext rotation (±60°), arc beside boot = abd/add (−20…30°). Drive the browser foot sliders; buzz at line ends. VR + MR.
+
 ## Current task
+Quest: test the 3 white foot balls (easy to grab? right direction? balls in a good place vs image?).
 Quest: check new leg skin, boot + traction frame (follows foot when pulled/turned?). Still smooth?
 Quest: test PFN wire Hand / Trigger modes (angle lock at 2 mm, speeds, B/Y back).
 Quest: In hand → Curved awl: awl tip at real rod tip? Bend direction OK (Tool calib → Awl → curve X/Y to turn it)?

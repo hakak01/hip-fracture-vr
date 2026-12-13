@@ -13,6 +13,7 @@ import { HUD } from './hud.js';
 import { FractureSim } from './physics.js';
 import { FractureView } from './fracture.js';
 import { Reducer } from './reduce.js';
+import { FootHandles } from './handles.js';
 import { Tools } from './tools.js';
 import { EntryWire } from './entry.js';
 import { Tuning } from './tuning.js';
@@ -74,6 +75,7 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+let footHandles;
 let patient, carm, drr, monitor, controlPanel, reductionPanel, xr, sim, fracView, reducer, tools, tuning, dhs, entry, toolcal;
 let frameDt = 1 / 60;
 let drillingNow = false;
@@ -553,7 +555,8 @@ function makeGrabbables() {
     for (const it of [tools.awl, tools.entry]) if (it.held && tipOnBone(it)) list.push(it.group);
     return list;
   };
-  return [foot, pin, ring, bar, guide, drill, ...tools.grabbables(), app.inspect.grabbable()];
+  const handles = footHandles.grabbables(poseLocal, (id, v) => { reducer.setSlider(id, v); hud.setSliderValue(id, v); }, { pulse: (s, a, ms) => xr && xr.pulse(s, a, ms) });
+  return [...handles, foot, pin, ring, bar, guide, drill, ...tools.grabbables(), app.inspect.grabbable()];
 }
 
 /** held tool tip inside or within 5 mm of either femur fragment */
@@ -641,6 +644,8 @@ async function start() {
   reducer = new Reducer(sim);
   tuning = new Tuning(app, sim);
   fracView = new FractureView(patient, sim);
+  footHandles = new FootHandles(patient, sim, reducer, fracView, app);
+  app.refreshAfterHandle = () => refresh();
   tools = new Tools();
   scene.add(tools.root);
   // Schanz pin dropped near the front of the hip goes into the femoral neck
@@ -762,6 +767,7 @@ async function start() {
     reducer.update(dt);
     sim.update(dt);
     fracView.update();
+    footHandles.update();
     entry.update();
     if (wasAnim && !reducer.anim) { app.shoot('LAT'); app.shoot('AP'); }
     wasAnim = !!reducer.anim;
