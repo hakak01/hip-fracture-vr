@@ -207,6 +207,8 @@ export class FractureSim {
     this.pinHold = { active: false, q: new Quaternion(), tau: 0.03 };
     this.pushes = [];  // {body:'P'|'D', point (rest), dir (world unit), force N}
     this.tools = [];   // {tip: Vector3 world, radius}
+    // awl levering (js/awl.js): spring from the hand to a point of the head fragment; force = result, N
+    this.lever = { active: false, point: new Vector3(), target: new Vector3(), k: 5, force: 0 };
     this.contactCount = 0;
     this.acc = 0;
     this.dt = 1 / 240;
@@ -340,12 +342,13 @@ export class FractureSim {
   }
 
   step(dt) {
-    if (this.pinned) { this.time += dt; return; } // a guidewire across the fracture holds the fragments
+    if (this.pinned) { this.time += dt; this.leverForce(); return; } // a guidewire across the fracture holds the fragments
     const { P, D } = this;
     for (const b of [P, D]) { b.prevPos.copy(b.pos); b.prevQ.copy(b.q); }
     this.forces();
     P.integrate(dt);
     D.integrate(dt);
+    if (this.lever.active) this.leverPass(dt);
     const fh = this.footHold, ph = this.pinHold;
     if (fh.active) {
       const a = 1 - Math.exp(-dt / fh.tau);
@@ -358,7 +361,22 @@ export class FractureSim {
       P.sync();
     }
     for (let i = 0; i < 2; i++) this.contactPass();
+    this.leverForce();
     this.time += dt;
+  }
+
+  /** awl lever: implicit spring (k N/mm, stable for any k) pulls lever.point (P rest) toward lever.target (world) */
+  leverPass(dt) {
+    const lv = this.lever, P = this.P, x = P.apply(lv.point, this.v[0]), e = this.v[1].copy(lv.target).sub(x);
+    const len = e.length();
+    if (len < 1e-3) return;
+    e.divideScalar(len);
+    P.correct(x, e, lv.k * dt * len / (1 + P.w(x, e) * lv.k * dt));
+  }
+  /** lever force = k × stretch left after muscles, holds, contacts (so a blocked bone shows the full force) */
+  leverForce() {
+    const lv = this.lever;
+    lv.force = lv.active ? lv.k * lv.target.distanceTo(this.P.apply(lv.point, this.v[0])) : 0;
   }
 
   /** advance by frame time (fixed substeps) */
@@ -386,7 +404,7 @@ export class FractureSim {
   releaseFoot() { this.footHold.active = false; }
   holdPin(q, tau = 0.03) { const h = this.pinHold; h.active = true; h.q.copy(q); h.tau = tau; }
   releasePin() { this.pinHold.active = false; }
-  releaseAll() { this.releaseFoot(); this.releasePin(); for (const p of this.pushes) p.force = 0; this.tools.length = 0; }
+  releaseAll() { this.releaseFoot(); this.releasePin(); this.lever.active = false; for (const p of this.pushes) p.force = 0; this.tools.length = 0; }
 
   // ---------- clinical measures ----------
   measures() {

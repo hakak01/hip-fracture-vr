@@ -699,7 +699,8 @@ async function start() {
     if (moving) { drillingNow = true; sounds.drill(true, load); }
     xr.pulse(s, 0.1 + 0.7 * load, 30);
   };
-  scene.add(awlCut.gap);
+  awlCut.warn = text => { sounds.warn(); hud.toast(text, 3000); }; // step 4: crack / perforation
+  scene.add(awlCut.gap, awlCut.label);
   tools.onAwlMove = (pose, s) => awlCut.holdMove(s, xr, frameDt);
   tools.onAwlDrop = () => awlCut.drop();
   hud.setProgress(0.96, 'Letting the muscles displace the fracture…');

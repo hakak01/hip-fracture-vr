@@ -182,7 +182,7 @@ export class Tools {
   tips(patient) {
     const out = [];
     for (const it of [...this.items, this.awl, this.schanz]) { // awl / pin: the (virtual) tip pushes the bone
-      if (!it.held || it.inBone) continue; // awl in its tunnel: held by the bone (levering = later)
+      if (!it.held || it.inBone) continue; // awl in its tunnel: held by the bone (levering: js/awl.js)
       it.group.updateMatrixWorld();
       const w = it.tip.clone().applyMatrix4(it.group.matrixWorld);
       out.push({ tip: patient.toLocal(w), radius: it.radius });

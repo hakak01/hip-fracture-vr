@@ -1,4 +1,5 @@
 // PFNA-II cannulated curved awl (PLAN.md). Step 1: real shape. Step 2: cuts bone (AwlCut). Step 3a: twisting. 3b: steering. 3c: over the wire.
+// Step 4: levering moves the head fragment; crack + perforation warnings.
 // Sizes: Ø 14 mm head, 3.2 mm cannulation (NCT07648719; Synthes 14 mm cannulated awl 03.010.041),
 // cutting point with 3 flutes, Ø 10 mm shaft, T-handle in the bend plane (tells where the tip points).
 // Tool frame (mm): tip at origin, +z from the tip up the shaft to the handle.
@@ -93,12 +94,26 @@ const GRID = { half: 45, up: 25, down: 150 };
 // and turns about the wire, no steering. Stops at the wire tip (end of the rail).
 const RAIL_ON = 8, RAIL_OFF = 15;          // mm: tip to wire, snap on / come off
 const RAIL_ANG = Math.cos(20 * Math.PI / 180), RAIL_ANG_OFF = Math.cos(30 * Math.PI / 180); // cut grid around the trochanter tip (mm)
+// Step 4: tilting the handle vs. the awl in its tunnel = lever (entry point = fulcrum): a spring pulls the handle,
+// the head fragment turns at the hip (js/physics.js lever). Limits are training estimates (no published
+// awl-lever failure loads found): tune here.
+const LEVER_WARN = 60, LEVER_CRACK = 120; // N at the handle: yellow warning / crack if held 0.3 s
+const PUSH_HARD = 35;                       // mm hand ahead of the awl, against cortex, for 1 s = crack (15 = warning)
 
 export class AwlCut {
   constructor(tools, fracView, sim, gt) {
     this.it = tools.awl;
     this.view = fracView;
     this.sdf = sim.sdfP;
+    this.sim = sim;
+    this.stats = { cracks: 0, perfs: 0 }; // for the score (step 6)
+    this.warn = null;  // set by main: (text) alarm sound + browser message
+    const cv = this.cv = document.createElement('canvas'); cv.width = 512; cv.height = 80; // warning above the handle (VR)
+    this.label = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false }));
+    this.label.scale.set(0.3, 0.047, 1);
+    this.label.renderOrder = 1000;
+    this.label.visible = false;
+    this.noteS = { text: '', until: 0, pri: 0 };
     this.lock = null;  // { rel, u, tip0, depth }
     this.huAt = null;  // set by main: CT value at a rest-frame point
     this.fb = null;    // set by main: (controller, load 0..1, moving)
@@ -145,7 +160,7 @@ export class AwlCut {
     if (!this.lock) {
       W = this.onRail(h, rel, s, xr);
       if (W) { h = this.tipOf(rel); this.pose(g, rel); }
-      if (this.sdf.sample(h.tip) > -LOCK) { this.gap.visible = false; return; }
+      if (this.sdf.sample(h.tip) > -LOCK) { this.gap.visible = false; this.sim.lever.active = false; return; }
       const p0 = this.it.grabAt.clone().applyMatrix4(rel), a = W ? W.u.clone() : new THREE.Vector3(0, 0, 1).transformDirection(rel);
       this.lock = { rel, u: h.u, tip0: h.tip, depth: LOCK, p0, a, c: W ? h.tip.clone() : p0, q0: rotOf(rel).invert(),
         S: new THREE.Matrix4(), spin: 0, hand: 0, handPrev: 0, act: 0, last: h.tip.clone(), W };
@@ -197,11 +212,32 @@ export class AwlCut {
       L.last.copy(tip);
     }
     this.pose(g);
-    // red line from the awl tip to where the hand is pushing it
-    const show = Math.abs(gap) > 3;
+    // step 4: lever. Hand shaft direction (turn the awl has not followed yet removed) vs. the awl's: that tilt about
+    // the entry point is where the hand wants the handle; the spring there turns the head fragment.
+    const lr = this.lockedRel(), ag = this.it.grabAt.clone().applyMatrix4(lr), hg = this.it.grabAt.clone().applyMatrix4(rel);
+    const zl = Z.clone().transformDirection(lr), zh = Z.clone().transformDirection(rel).applyAxisAngle(L.a, L.spin - L.hand);
+    const tgt = ag.clone().sub(L.tip0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(zl, zh)).add(L.tip0);
+    const lv = this.sim.lever, F = lv.force, lag = tgt.distanceTo(ag) > 4;
+    lv.active = true;
+    lv.point.copy(ag);
+    this.sim.P.apply(tgt, lv.target);
+    // warnings, each counted once per insertion: too much levering = GT crack; forcing into cortex = crack;
+    // tip out of the bone outline (both fragments as if reduced) = perforation
+    L.leverT = F > LEVER_CRACK ? (L.leverT || 0) + dt : 0;
+    L.pushT = gap > PUSH_HARD && sT > 0.9 ? (L.pushT || 0) + dt : 0;
+    const out = L.depth > 10 && Math.min(this.sdf.sample(tip), this.sim.sdfD.sample(tip)) > 1.5;
+    const F5 = Math.round(F / 5) * 5; // fewer label redraws
+    if (L.leverT > 0.3 && !L.crack) { L.crack = true; this.stats.cracks++; this.alarm(s, xr, 'GT CRACKED - too much levering'); }
+    else if (L.pushT > 1 && !L.crack) { L.crack = true; this.stats.cracks++; this.alarm(s, xr, 'CRACK - awl forced into cortex'); }
+    else if (out && !L.perf) { L.perf = true; this.stats.perfs++; this.alarm(s, xr, 'CORTEX PERFORATED - tip out of bone'); }
+    else if (F > LEVER_WARN) this.note(`Lever ${F5} N - GT may crack`, '#ffd23f');
+    else if (gap > 15 && sT > 0.9) this.note('Hard cortex ahead - change direction', '#ffd23f');
+    else if (F > 15) this.note(`Lever ${F5} N`, '#ffffff');
+    // red line from the awl to where the hand is pushing it (handle to handle when levering)
+    const show = Math.abs(gap) > 3 || lag;
     this.gap.visible = show;
     if (show) {
-      const a = this.view.worldPoint('P', tip), b = this.view.worldPoint('P', h.tip);
+      const a = this.view.worldPoint('P', lag ? ag : tip), b = this.view.worldPoint('P', lag ? hg : h.tip);
       this.gap.geometry.attributes.position.setXYZ(0, a.x, a.y, a.z);
       this.gap.geometry.attributes.position.setXYZ(1, b.x, b.y, b.z);
       this.gap.geometry.attributes.position.needsUpdate = true;
@@ -209,6 +245,32 @@ export class AwlCut {
     if (this.fb && Math.abs(turn) > 0.6 * dt) this.fb(s, 0.2 + 0.6 * Math.min(1, sT), true); // turning: crunch
     else if (this.fb && Math.abs(step) > 0.05) this.fb(s, step > 0 ? 0.2 + 0.8 * load : 0.1, step > 0);
     else if (this.fb && gap > 5 && load > 0.6) this.fb(s, load, false); // pushing on cortex
+    else if (this.fb && F > 15) this.fb(s, Math.min(1, F / LEVER_CRACK), false); // levering
+  }
+
+  /** short text above the awl handle (VR); pri 1 = alarm, not covered by plain notes */
+  note(text, color, ms = 300, pri = 0) {
+    const n = this.noteS, now = performance.now();
+    if (pri < n.pri && now < n.until) return;
+    n.until = now + ms;
+    n.pri = pri;
+    if (n.text === text + color) return;
+    n.text = text + color;
+    const c = this.cv.getContext('2d');
+    c.clearRect(0, 0, 512, 80);
+    c.fillStyle = 'rgba(0,0,0,0.7)';
+    c.fillRect(0, 0, 512, 80);
+    c.font = 'bold 34px sans-serif';
+    c.fillStyle = color;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(text, 256, 42, 496);
+    this.label.material.map.needsUpdate = true;
+  }
+  alarm(s, xr, text) {
+    this.note(text, '#ff5050', 3000, 1);
+    xr.pulse(s, 1, 250);
+    if (this.warn) this.warn(text);
   }
 
   /** over the wire: snap the hand pose rel (changed in place) onto the placed entry wire; returns wire or null */
@@ -228,7 +290,7 @@ export class AwlCut {
     return W;
   }
 
-  release() { this.lock = null; this.it.inBone = false; this.gap.visible = false; }
+  release() { this.lock = null; this.it.inBone = false; this.gap.visible = false; this.sim.lever.active = false; }
 
   /** awl pose (group → rest): moved along its (steered) path by S, turned by spin about the shaft */
   lockedRel() {
@@ -249,6 +311,7 @@ export class AwlCut {
   /** let go: in bone = stays there; returns true if kept */
   drop() {
     this.gap.visible = false;
+    this.sim.lever.active = false;
     if (!this.lock) return false;
     const it = this.it;
     it.held = false;
@@ -259,7 +322,10 @@ export class AwlCut {
 
   /** follow the proximal fragment (call every frame) */
   update() {
-    const it = this.it;
+    const it = this.it, lb = this.label;
+    lb.visible = performance.now() < this.noteS.until && (it.held || it.placed);
+    if (lb.visible) { it.group.updateMatrixWorld(); it.group.localToWorld(lb.position.copy(it.grabAt)).y += 0.09; }
+    if (!it.held) this.sim.lever.active = false;
     if (!it.held && !it.placed && this.lock) this.release(); // sent back to the tray
     if (!it.placed || !this.lock) return;
     this.pose(it.group);
