@@ -1,4 +1,4 @@
-// PFNA-II cannulated curved awl (PLAN.md). Step 1: real shape.
+// PFNA-II cannulated curved awl (PLAN.md). Step 1: real shape. Step 2: cuts bone (AwlCut).
 // Sizes: Ø 14 mm head, 3.2 mm cannulation (NCT07648719; Synthes 14 mm cannulated awl 03.010.041),
 // cutting point with 3 flutes, Ø 10 mm shaft, T-handle in the bend plane (tells where the tip points).
 // Tool frame (mm): tip at origin, +z from the tip up the shaft to the handle.
@@ -66,5 +66,135 @@ export function makeAwl(curves, R, bend = [1, 0]) {
   cap.position.copy(E).add(new THREE.Vector3(0, 0, AWL.barR + 0.05));
   g.add(cap);
   g.userData.grip = E;
+  g.userData.tipDir = tipDir; // from the tip up the bent part (mesh frame)
   return g;
+}
+
+// ---------- step 2: the awl cuts bone ----------
+// Hardness from CT (strength ~ density², Carter & Hayes 1977). Virtual awl = "god object": it stops
+// at hard bone, the hand pulls it in by a spring and it moves only when the push beats the bone.
+// Bone it passes is removed in a 1 mm grid, so the tunnel is easy after. All in the proximal
+// fragment's rest frame (mm), so the awl moves with the head fragment.
+const LOCK = 2;    // mm: tip this deep in bone = the bone holds the angle; only in / out
+const BACK = 150;  // mm/s: pulling back through the tunnel
+const GRID = { half: 45, up: 25, down: 150 }; // cut grid around the trochanter tip (mm)
+
+export class AwlCut {
+  constructor(tools, fracView, sim, gt) {
+    this.it = tools.awl;
+    this.view = fracView;
+    this.sdf = sim.sdfP;
+    this.lock = null;  // { rel, u, tip0, depth }
+    this.huAt = null;  // set by main: CT value at a rest-frame point
+    this.fb = null;    // set by main: (controller, load 0..1, moving)
+    const n = this.n = [2 * GRID.half, 2 * GRID.half, GRID.up + GRID.down];
+    this.o = new THREE.Vector3(gt.x - GRID.half, gt.y - GRID.half, gt.z - GRID.up);
+    this.cut = new Uint8Array(n[0] * n[1] * n[2]);
+    this.lastStamp = -1e9;
+    this.gap = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+      new THREE.LineBasicMaterial({ color: 0xff4040, depthTest: false }));
+    this.gap.visible = false;
+    this.gap.frustumCulled = false;
+    this.gap.renderOrder = 999;
+  }
+
+  idx(p) {
+    const i = Math.floor(p.x - this.o.x), j = Math.floor(p.y - this.o.y), k = Math.floor(p.z - this.o.z), n = this.n;
+    return i < 0 || j < 0 || k < 0 || i >= n[0] || j >= n[1] || k >= n[2] ? -1 : i + n[0] * (j + n[1] * k);
+  }
+  /** CT value, or soft if the awl already cut there */
+  hard(p) { const n = this.idx(p); return n >= 0 && this.cut[n] ? 0 : this.huAt ? this.huAt(p) : 0; }
+  stamp(c, r) {
+    const q = new THREE.Vector3();
+    for (let x = -r; x <= r; x++) for (let y = -r; y <= r; y++) for (let z = -r; z <= r; z++) {
+      if (x * x + y * y + z * z > r * r) continue;
+      const n = this.idx(q.set(c.x + x, c.y + y, c.z + z));
+      if (n >= 0) this.cut[n] = 1;
+    }
+  }
+
+  /** awl tip and into-bone direction in the rest frame for group matrix M (group → rest mm) */
+  tipOf(M) {
+    const d = (this.it.tipDir || new THREE.Vector3(0, 0, 1)).clone().negate().transformDirection(M);
+    return { tip: this.it.tip.clone().applyMatrix4(M), u: d };
+  }
+
+  /** VR, awl in the hand (after the hand has posed it) */
+  holdMove(s, xr, dt) {
+    const g = this.it.group, P = this.view.P;
+    P.updateWorldMatrix(true, false);
+    g.updateMatrixWorld();
+    const toP = P.matrixWorld.clone().invert(), rel = toP.clone().multiply(g.matrixWorld);
+    const h = this.tipOf(rel);
+    if (!this.lock) {
+      if (this.sdf.sample(h.tip) > -LOCK) { this.gap.visible = false; return; }
+      this.lock = { rel, u: h.u, tip0: h.tip, depth: LOCK };
+      this.it.inBone = true;
+      xr.pulse(s, 0.8, 60);
+    }
+    const L = this.lock;
+    const target = LOCK + h.tip.clone().sub(L.tip0).dot(L.u), gap = target - L.depth;
+    let step = 0, load = 0;
+    if (gap < 0) step = Math.max(gap, -BACK * dt);
+    else {
+      const tipNow = L.tip0.clone().addScaledVector(L.u, L.depth - LOCK);
+      const hu = Math.max(this.hard(tipNow.clone().addScaledVector(L.u, 1)), this.hard(tipNow.clone().addScaledVector(L.u, -7)));
+      const st = Math.min(2, Math.max(0, (hu - 100) / 900)); // 0 soft, 1 ≈ cortex
+      load = Math.min(1, st);
+      const v = Math.min(150, Math.max(0, gap - 40 * st * st) * 3); // mm/s: push must beat the bone first
+      step = Math.min(gap, v * dt);
+    }
+    L.depth += step;
+    if (L.depth < 0) { this.release(); return; } // out of the bone: free in the hand again
+    const tip = L.tip0.clone().addScaledVector(L.u, L.depth - LOCK);
+    if (L.depth > this.lastStamp + 0.5) { // cutting point: Ø 3 at the tip to Ø 14 at 14 mm
+      this.stamp(tip, 2); this.stamp(tip.clone().addScaledVector(L.u, -7), 4); this.stamp(tip.clone().addScaledVector(L.u, -14), 7);
+      this.lastStamp = L.depth;
+    } else if (L.depth < this.lastStamp) this.lastStamp = L.depth;
+    this.pose(g);
+    // red line from the awl tip to where the hand is pushing it
+    const show = Math.abs(gap) > 3;
+    this.gap.visible = show;
+    if (show) {
+      const a = this.view.worldPoint('P', tip), b = this.view.worldPoint('P', h.tip);
+      this.gap.geometry.attributes.position.setXYZ(0, a.x, a.y, a.z);
+      this.gap.geometry.attributes.position.setXYZ(1, b.x, b.y, b.z);
+      this.gap.geometry.attributes.position.needsUpdate = true;
+    }
+    if (this.fb && Math.abs(step) > 0.05) this.fb(s, step > 0 ? 0.2 + 0.8 * load : 0.1, step > 0);
+    else if (this.fb && gap > 5 && load > 0.6) this.fb(s, load, false); // pushing on cortex
+  }
+
+  release() { this.lock = null; this.it.inBone = false; this.gap.visible = false; }
+
+  lockedRel() {
+    const L = this.lock, d = L.depth - LOCK;
+    return new THREE.Matrix4().makeTranslation(L.u.x * d, L.u.y * d, L.u.z * d).multiply(L.rel);
+  }
+
+  pose(g) {
+    g.parent.updateWorldMatrix(true, false);
+    g.parent.matrixWorld.clone().invert().multiply(this.view.P.matrixWorld).multiply(this.lockedRel())
+      .decompose(g.position, g.quaternion, g.scale);
+    g.scale.set(1, 1, 1);
+  }
+
+  /** let go: in bone = stays there; returns true if kept */
+  drop() {
+    this.gap.visible = false;
+    if (!this.lock) return false;
+    const it = this.it;
+    it.held = false;
+    it.placed = true;
+    this.update();
+    return true;
+  }
+
+  /** follow the proximal fragment (call every frame) */
+  update() {
+    const it = this.it;
+    if (!it.held && !it.placed && this.lock) this.release(); // sent back to the tray
+    if (!it.placed || !this.lock) return;
+    this.pose(it.group);
+  }
 }

@@ -110,6 +110,7 @@ export class Tools {
     for (const c of [...it.group.children]) { c.removeFromParent(); c.traverse(o => o.geometry && o.geometry.dispose()); }
     mesh.traverse(o => { if (o.isMesh && o.userData.handle) o.material = it.grip; }); // T-handle glows when in reach
     if (mesh.userData.grip) it.grabAt.copy(mesh.userData.grip).multiplyScalar(0.001); // grab it by the handle
+    if (mesh.userData.tipDir) it.tipDir = mesh.userData.tipDir.clone();
     it.group.add(mesh);
   }
 
@@ -165,10 +166,12 @@ export class Tools {
           this.setLen(it, c.len);
         }
         if (it === this.entry && this.onEntryMove) this.onEntryMove(pose, s); // in bone: angle held by the bone
+        if (it === this.awl && this.onAwlMove) this.onAwlMove(pose, s);       // awl cuts bone, stops at cortex
       },
       release: () => {
         if (it === this.schanz && this.onPinDrop && this.onPinDrop(it)) { it.held = false; return; }
         if (it === this.entry && this.onEntryDrop && this.onEntryDrop(it)) { it.held = false; return; }
+        if (it === this.awl && this.onAwlDrop && this.onAwlDrop()) return; // in bone: stays
         this.goHome(it);
       },
       highlight: on => it.grip.emissive.setHex(on ? 0x335533 : 0x000000),
@@ -179,7 +182,7 @@ export class Tools {
   tips(patient) {
     const out = [];
     for (const it of [...this.items, this.awl, this.schanz]) { // awl / pin: the (virtual) tip pushes the bone
-      if (!it.held) continue;
+      if (!it.held || it.inBone) continue; // awl in its tunnel: held by the bone (levering = later)
       it.group.updateMatrixWorld();
       const w = it.tip.clone().applyMatrix4(it.group.matrixWorld);
       out.push({ tip: patient.toLocal(w), radius: it.radius });

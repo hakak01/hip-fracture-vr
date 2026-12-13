@@ -30,9 +30,11 @@
 - Dec 2026: Boot fix: foot stuck out medially. Boot centred on the leg and straight (like a real traction boot); scanned foot (turned out 22°) skin + bones turned straight at load (straightenFoot). Checked in browser: foot inside boot. Rotation ball arc re-centred: ball over middle of boot top.
 - Dec 2026: PFNA-II curved awl step 1 (js/awl.js, PLAN.md): real shape: cutting point with 3 flutes + 3.2 mm hole, Ø 14 mm bent head, Ø 10 shaft, black T-handle in the bend plane, hole at top. Lies on tray (far end, handle out); grab by the handle. Handle sits at your hand. X-ray: thinner point, Ø 14 head, Ø 10 shaft. Old saved awl profile upgraded (keeps calibration).
 - Dec 2026: C-arm restyled like user's photo: thick silver C + blue cable, dark detector drum with silver rim, round tube, light cart with rounded front, blue stripe, keypad, grey base, wheels, tan brake. Same sizes/moves.
+- Dec 2026: Awl step 2 (AwlCut in js/awl.js): tip 2 mm in bone = angle locked, only in/out. Bone hardness from CT (density²); push must beat the bone: soft GT/canal easy, cortex stops it. Lags behind hand, red line = gap. 1 mm cut grid: tunnel stays easy. Pull back = out, free again. Let go in bone = stays, moves with head fragment, shows on X-ray. Browser test: enters at GT, stops at cortex ~106 mm.
 
 ## Current task
-Awl step 1 done. Quest: awl on tray (far end) looks real? Grab by handle; handle in your hand? Bend size OK? In hand → Curved awl too. User wants over-the-wire AND free-hand.
+Quest: awl step 2: push awl into GT tip. Goes in? Speed/resistance OK? Stops at cortex? Red line when hand goes ahead? Buzz + sound? Let go = stays? Pull back = comes out?
+Quest: awl on tray looks real? Grab by handle; handle in hand? Bend size OK? In hand → Curved awl too.
 Quest: new C-arm look OK vs your photo? Anything to change (colours, size)?
 Quest: boot straight now, foot fully inside (no skin showing)? Ankle looks natural? Rotation ball in middle of boot top, still turns the leg right?
 Quest: buttock/hip side rounder now (view from side, like your photo)? Still lumpy anywhere? Load time OK?
@@ -54,6 +56,6 @@ Quest: held awl / entry wire / DHS wire on the real tool? Fine-tune drag + arrow
 - After "Place on table", C-arm/monitor bases may float or sink if real table height ≠ 92 cm.
 
 ## Next step
-Awl step 2 (PLAN.md): bone hardness from CT + cut grid; awl enters, stops at cortex, lags hand, stays when let go.
+Awl step 3 (PLAN.md): twisting widens hole, curved tip steering, over-the-wire mode.
 Quest: Tool calib → DHS wire → Pivot, Axis, Wobble, Touch test. Report numbers. Then block calibration, haptics.
 Test entry wire on Quest. Then PFN: entry awl, entry-point scoring (tip / medial / lateral of GT), menu button. Other ideas: keep C-arm/monitor on real floor after placing; save menu positions.

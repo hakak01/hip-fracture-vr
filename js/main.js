@@ -21,6 +21,7 @@ import { DHS, WIRE_LEN, BARREL } from './dhs.js';
 import { Sounds } from './audio.js';
 import { RodCalib } from './calib.js';
 import { ToolCal } from './toolcal.js';
+import { AwlCut } from './awl.js';
 import { scoreWire, scoreLines } from './score.js';
 import { BoneInspect } from './inspect.js';
 
@@ -79,6 +80,7 @@ let footHandles;
 let patient, carm, drr, monitor, controlPanel, reductionPanel, xr, sim, fracView, reducer, tools, tuning, dhs, entry, toolcal;
 let frameDt = 1 / 60;
 let drillingNow = false;
+let awlCut = null;
 let shootAfterSettle = 0; // seconds of settling left before automatic AP/LAT shots
 const sideSign = () => (app.state.side === 'right' ? 1 : -1);
 
@@ -154,7 +156,7 @@ function collectMetal() {
   dhs.metal(out);
   if (entry) entry.metal(out);
   if (toolcal) toolcal.metal(out);
-  if (toolcal && tools.awl.held) toolcal.metalAwl(tools.awl.group, out);
+  if (toolcal && (tools.awl.held || tools.awl.placed)) toolcal.metalAwl(tools.awl.group, out);
   for (const it of tools.items) {
     if (!it.held) continue;
     it.group.updateMatrixWorld();
@@ -572,6 +574,7 @@ function makeGrabbables() {
     if (dhs.guide.placed) list.push(dhs.guideMesh);
     if (dhs.wireInBone) list.push(dhs.wireMesh);
     if (tools.entry.placed) list.push(tools.entry.group);
+    if (tools.awl.placed) list.push(tools.awl.group);
     for (const it of [tools.awl, tools.entry]) if (it.held && tipOnBone(it)) list.push(it.group);
     return list;
   };
@@ -689,6 +692,15 @@ async function start() {
     xr.pulse(s, 0.15 + 0.6 * load, 30);
   };
   tools.onEntryMove = (pose, s) => entry.holdMove(pose, s, xr, frameDt);
+  awlCut = new AwlCut(tools, fracView, sim, entry.gt); // awl cuts bone, stops at cortex (PLAN.md step 2)
+  awlCut.huAt = p => dhs.huAt(p);
+  awlCut.fb = (s, load, moving) => {
+    if (moving) { drillingNow = true; sounds.drill(true, load); }
+    xr.pulse(s, 0.1 + 0.7 * load, 30);
+  };
+  scene.add(awlCut.gap);
+  tools.onAwlMove = (pose, s) => awlCut.holdMove(s, xr, frameDt);
+  tools.onAwlDrop = () => awlCut.drop();
   hud.setProgress(0.96, 'Letting the muscles displace the fracture…');
   await new Promise(r => setTimeout(r, 30));
   sim.settle(5);
@@ -789,6 +801,7 @@ async function start() {
     fracView.update();
     footHandles.update();
     entry.update();
+    awlCut.update();
     if (wasAnim && !reducer.anim) { app.shoot('LAT'); app.shoot('AP'); }
     wasAnim = !!reducer.anim;
     if (shootAfterSettle > 0) {
